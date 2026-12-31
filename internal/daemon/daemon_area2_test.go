@@ -585,11 +585,11 @@ func TestArea2_ShutdownDuringHoldDNS(t *testing.T) {
 
 // ---------------------------------------------------------------------------
 // Real Run, test-port mode, scratch home, short life. Uses the dev copy of
-// sing-box and the built autodpi binary as guard; skipped without them.
+// sing-box and the built dpishield binary as guard; skipped without them.
 
 func TestArea2_RunTestPortLifecycle(t *testing.T) {
 	bin, _ := filepath.Abs("../../bin")
-	self, _ := filepath.Abs("../../dist/autodpi")
+	self, _ := filepath.Abs("../../dist/dpishield")
 	for _, p := range []string{filepath.Join(bin, "sing-box"), filepath.Join(bin, "ciadpi"), self} {
 		if _, err := os.Stat(p); err != nil {
 			t.Skip("helper binaries not available: ", p)
@@ -660,13 +660,13 @@ func TestArea2_RunTestPortLifecycle(t *testing.T) {
 // Process-level fail-open: the built binary as a real daemon in test-port mode
 // (no TUN, no root), scratch AUTODPI_HOME, unused loopback port. SIGKILL
 // must take sing-box and ciadpi down with it within the guard's 0.5s poll,
-// SIGTERM must end it cleanly. Skipped without dist/autodpi.
+// SIGTERM must end it cleanly. Skipped without dist/dpishield.
 
 func startTestDaemon(t *testing.T) (cmd *exec.Cmd, home string, port int) {
 	t.Helper()
-	self, _ := filepath.Abs("../../dist/autodpi")
+	self, _ := filepath.Abs("../../dist/dpishield")
 	if _, err := os.Stat(self); err != nil {
-		t.Skip("dist/autodpi not built")
+		t.Skip("dist/dpishield not built")
 	}
 	home, err := os.MkdirTemp("", "ma2p-")
 	if err != nil {

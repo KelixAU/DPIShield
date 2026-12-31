@@ -10,7 +10,7 @@ import (
 
 // ErrTrayAbsent is InstallTray's answer when there is no app to install: the
 // folder install ran from has no autodpi-tray.exe or DPIShield.app.
-var ErrTrayAbsent = errors.New("the app is not next to autodpi")
+var ErrTrayAbsent = errors.New("the app is not next to dpishield")
 
 // stateText is a job's state as the service manager names it ("running",
 // "stopped", ...) in the user's language, the way doctor shows it.

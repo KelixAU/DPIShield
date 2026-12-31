@@ -180,7 +180,7 @@ func TestMiniPageAndTrayActions(t *testing.T) {
 		}
 	}
 
-	// A plain `autodpi ui` offers no tray actions.
+	// A plain `dpishield ui` offers no tray actions.
 	if c, b := h.do(t, "GET", "/api/tray", "", nil); c != 200 || !strings.Contains(b, `"actions":[]`) {
 		t.Errorf("no tray: %d %s", c, b)
 	}
@@ -643,7 +643,7 @@ func TestSaveDropsTheRetiredSetting(t *testing.T) {
 }
 
 // The page can ask for what the command line could: look at one site now
-// (`autodpi test`), and which sites did not open.
+// (`dpishield test`), and which sites did not open.
 func TestCheckASiteAndTheOnesThatDidNotOpen(t *testing.T) {
 	h := newHarness(t)
 	c, b := h.do(t, "POST", "/api/test", `{"host":" Discord.com "}`, nil)
@@ -734,9 +734,13 @@ func TestThePageSavesSitesToLeaveAloneAndTheDNSServers(t *testing.T) {
 	if _, err = MergeConfig(path, in); err == nil {
 		t.Fatal("a public suffix was accepted as a site to leave alone")
 	}
-	in.Direct, in.DoH = nil, []string{"dns.google"}
+	in.Direct, in.DoH = nil, []string{"dns.google/abcd1234"}
+	if _, err = MergeConfig(path, in); err != nil {
+		t.Fatalf("a resolver's own endpoint was refused: %v", err)
+	}
+	in.Direct, in.DoH = nil, []string{"1.1.1.1:443"}
 	if _, err = MergeConfig(path, in); err == nil {
-		t.Fatal("a name was accepted as a DNS server (addresses only)")
+		t.Fatal("an address with a port was accepted as a DNS server")
 	}
 
 	// Over the page: an older tab that sends neither key keeps the file's.

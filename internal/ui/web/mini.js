@@ -2,7 +2,7 @@
 // Compact view (/mini): the Windows tray window, the counterpart of the macOS
 // menu bar popover (macos-app/Sources/Views.swift) with the same layout:
 // header, network card, stat tiles, the two tabs, the footer. In a plain
-// `autodpi ui` it works too, without the tray actions (GET /api/tray lists
+// `dpishield ui` it works too, without the tray actions (GET /api/tray lists
 // the ones this server has). The shared helpers are in common.js, loaded
 // first.
 const WIN = /Win/.test(navigator.platform);
@@ -101,7 +101,7 @@ function setState(cls, title, glyph) {
 let quitOnly = false;
 function nameShutdown() {
   const b = pop.querySelector('[data-act="shutdown"]');
-  const hasIcon = tray.includes("quit"); // a plain `autodpi ui` has no icon to close
+  const hasIcon = tray.includes("quit"); // a plain `dpishield ui` has no icon to close
   b.textContent = !hasIcon ? T("Servisi kapat", "Shut down the service")
     : quitOnly ? T("DPIShield'den çık", "Quit DPIShield") : T("Servisi kapat ve çık", "Shut down the service and quit");
   // Nothing to shut down before the install; a trial's service can be.
@@ -808,7 +808,7 @@ pop.onclick = async (e) => {
   canStart = tray.includes("start-service");
   $("startsvc").hidden = !canStart;
   $("installhint").hidden = canStart;
-  // No button to install with (a plain `autodpi ui` page): say where the
+  // No button to install with (a plain `dpishield ui` page): say where the
   // button is, not what to type.
   $("installtext").textContent = WIN ? T("Kurmak için indirdiğiniz klasördeki \"DPIShield Setup\" programını açın (klasörün tamamı çıkarılmış olmalı).", "To install, open \"DPIShield Setup\" in the folder you downloaded (the whole folder must be extracted).") : T("Kurmak için DPIShield uygulamasını açıp Kur'a basın.", "To install, open the DPIShield app and press Install.");
   nameShutdown();

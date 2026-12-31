@@ -127,7 +127,7 @@ func (v *Validator) Check(ctx context.Context, host string, ips []netip.Addr, al
 			}
 			out.Kind = Clean
 			if all {
-				// `autodpi test --all` promises every engine; on a site that
+				// `dpishield test --all` promises every engine; on a site that
 				// opens directly it used to answer with none. Clean stays the
 				// verdict, and no engine is named for it.
 				for _, e := range v.ladder() {

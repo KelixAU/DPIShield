@@ -12,7 +12,7 @@ import (
 	"github.com/Shuushi0/AutoDPI/internal/paths"
 )
 
-// HostActions are what a plain `autodpi ui` can do to the installed service
+// HostActions are what a plain `dpishield ui` can do to the installed service
 // beside talking to it (Server.Tray), each under the macOS administrator
 // prompt: what the menu bar app's power menu does.
 func HostActions(p paths.Set) map[string]func() error {

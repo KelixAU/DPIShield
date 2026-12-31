@@ -31,9 +31,9 @@ func lint(t *testing.T, plist []byte) error {
 func TestArea4_RenderIsAValidPlistForTheRealPaths(t *testing.T) {
 	for _, bin := range []string{
 		paths.Default().Installed,
-		"/Library/Application Support/DPIShield/autodpi",
-		"/tmp/with space/it's/autodpi",
-		"/tmp/ünïcode/autodpi",
+		"/Library/Application Support/DPIShield/dpishield",
+		"/tmp/with space/it's/dpishield",
+		"/tmp/ünïcode/dpishield",
 	} {
 		b, err := Render(bin)
 		if err != nil {
@@ -50,11 +50,11 @@ func TestArea4_RenderIsAValidPlistForTheRealPaths(t *testing.T) {
 
 // BUG (low): Render uses text/template, so XML metacharacters in the binary path
 // are written raw. With AUTODPI_HOME (a dev override that Install honours,
-// p.Installed = $AUTODPI_HOME/autodpi) a path containing & or < produces
+// p.Installed = $AUTODPI_HOME/dpishield) a path containing & or < produces
 // a plist launchd refuses, and Install only finds out at `launchctl bootstrap`
 // after it has already copied the binary and removed the old plist.
 func TestArea4_RenderEscapesXMLInBinaryPath(t *testing.T) {
-	for _, bin := range []string{"/tmp/a&b/autodpi", "/tmp/a<b>/autodpi", `/tmp/"q"/autodpi`} {
+	for _, bin := range []string{"/tmp/a&b/dpishield", "/tmp/a<b>/dpishield", `/tmp/"q"/dpishield`} {
 		b, err := Render(bin)
 		if err != nil {
 			t.Fatal(err)
@@ -66,7 +66,7 @@ func TestArea4_RenderEscapesXMLInBinaryPath(t *testing.T) {
 }
 
 func TestArea4_RenderContents(t *testing.T) {
-	b, _ := Render("/x/autodpi")
+	b, _ := Render("/x/dpishield")
 	s := string(b)
 	// KeepAlive+RunAtLoad+ThrottleInterval: crash loop must be throttled
 	for _, want := range []string{"<key>ThrottleInterval</key>\n\t<integer>10</integer>", DaemonLog, CrashLog, "<string>--log-file</string>"} {
@@ -74,11 +74,11 @@ func TestArea4_RenderContents(t *testing.T) {
 			t.Errorf("plist lacks %q", want)
 		}
 	}
-	if strings.Count(s, "<string>/x/autodpi</string>") != 1 {
+	if strings.Count(s, "<string>/x/dpishield</string>") != 1 {
 		t.Error("binary should appear exactly once (ProgramArguments[0])")
 	}
 	// ProgramArguments order matters: binary, daemon, --log-file, path
-	i := strings.Index(s, "<string>/x/autodpi</string>")
+	i := strings.Index(s, "<string>/x/dpishield</string>")
 	j := strings.Index(s, "<string>daemon</string>")
 	k := strings.Index(s, "<string>--log-file</string>")
 	if !(i < j && j < k) {
@@ -100,7 +100,7 @@ func TestArea4_InstallUninstallNonRootAreNoOps(t *testing.T) {
 	os.MkdirAll(filepath.Join(dir, "bin"), 0o755)
 	p := paths.Set{Support: dir, Bin: filepath.Join(dir, "bin"), Run: filepath.Join(dir, "run"), State: sentinel,
 		Config: filepath.Join(dir, "config.json"), DNSSaved: filepath.Join(dir, "dns-saved.json"),
-		Sock: filepath.Join(dir, "s"), Installed: filepath.Join(dir, "autodpi")}
+		Sock: filepath.Join(dir, "s"), Installed: filepath.Join(dir, "dpishield")}
 	self, _ := os.Executable()
 	if err := Install(p, self); err != ErrNotRoot {
 		t.Errorf("Install: %v", err)
@@ -138,5 +138,5 @@ func TestArea4_PurgeTargetIsWhateverAUTODPIHOMEsays(t *testing.T) {
 	if paths.Plist == "" || !strings.HasPrefix(paths.Plist, "/Library/LaunchDaemons/") {
 		t.Fatal("system plist path changed")
 	}
-	t.Log("`sudo AUTODPI_HOME=X autodpi uninstall --purge` would RemoveAll(X) and also boot out/remove the SYSTEM job and plist")
+	t.Log("`sudo AUTODPI_HOME=X dpishield uninstall --purge` would RemoveAll(X) and also boot out/remove the SYSTEM job and plist")
 }

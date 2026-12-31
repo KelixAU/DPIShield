@@ -1,5 +1,50 @@
 # Changelog
 
+## 1.2.0
+
+Encrypted Client Hello for Safari, and the app is DPIShield's own.
+
+- ECH: for a site that publishes a key, the connection is terminated locally and
+  made again with ECH, so the site name is encrypted in the handshake. Sites
+  without a key are passed through untouched.
+- The names that publish a key are learned from DNS while browsing; there is no
+  list to keep.
+- A site the ECH path cannot open goes to the usual engines on the same
+  connection and is learned like any other. A site that publishes a key and then
+  refuses it is tunnelled for half an hour instead of being retried every time.
+- A connection cut after the site answers is reported and the site checked;
+  nothing is replayed, so a request is never sent twice.
+- Answers are cached for their record's lifetime with serve-stale, and the
+  resolver connection is kept open, so the first lookup after a quiet spell no
+  longer pays for TCP and TLS.
+- The command is `dpishield`. Installing over an older build removes the old
+  `autodpi` binary and link; the install root, launchd label and bundle
+  identifier are unchanged, so an upgrade keeps its state.
+- The settings page no longer shows the upstream project's donation cards or its
+  author's wallet addresses. The licence and the AutoDPI credit are in
+  `THIRD_PARTY.md` and the About panel.
+- Paused is a shield with a single bar, in the menu bar and in the app, and both
+  draw the same shield.
+- Fixed: an action (POST, PUT, PATCH, DELETE) could be sent a second time through
+  an engine after a slow first attempt; a certificate installed without a trust
+  setting left every inspected page warning until it was trusted again.
+
+## 1.1.1
+
+The new look, and a tidier donate panel.
+
+- The app icon is the green Split shield, and the shield is slimmer, in the menu
+  bar too.
+- The donate panel no longer lists the AutoDPI author's Bitcoin and Tether
+  addresses; DPIShield's own address has a QR code.
+
+## 1.1.0
+
+- A slow site is not a blocked one: a site that only times out is never listed.
+- A repaired connection reads as repaired in the journal instead of as an error.
+- The list is re-checked on a schedule, and an entry whose engine no longer
+  opens it is looked at again.
+
 ## 1.0.0
 
 First release of DPIShield, a macOS app that brings Encrypted Client Hello to

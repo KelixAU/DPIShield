@@ -296,7 +296,7 @@
           </div>
           <div class="field">
             <label for="doh_servers" class="ftitle">[[DNS sunucuları|DNS servers]] <code>doh_servers</code></label>
-            <input id="doh_servers" spellcheck="false" autocomplete="off" placeholder="1.1.1.1, 1.0.0.1">
+            <input id="doh_servers" spellcheck="false" autocomplete="off" placeholder="1.1.1.1 or dns.example.com/id">
             <p class="fhelp">[[DPIShield açıkken alan adları bu sunuculara şifreli olarak (DoH) sorulur; yalnızca IP adresi yazılır. Boş bırakılırsa 1.1.1.1 ve 1.0.0.1. Örnekler: 9.9.9.9 (Quad9), 8.8.8.8 (Google), 94.140.14.14 (AdGuard). Süzgeçli bir sunucuyu (AdGuard gibi) tek başına yazın: birden çok sunucuda ilk gelen yanıt kullanılır. DPIShield açıkken sistemin kendi DNS ayarı (yönlendiricideki süzgeç, Pi-hole gibi) kullanılmaz.|While DPIShield is on, names are asked of these servers, encrypted (DoH); IP addresses only. Left empty: 1.1.1.1 and 1.0.0.1. Examples: 9.9.9.9 (Quad9), 8.8.8.8 (Google), 94.140.14.14 (AdGuard). Enter a filtering server (such as AdGuard) alone: with several servers the first answer is used. While DPIShield is on, the system's own DNS setting (a filter on the router, a Pi-hole) is not used.]]</p>
           </div>
         </div>
@@ -368,20 +368,7 @@
     <p class="coffee-lead">[[DPIShield'i GitHub'da yıldızlayın; daha çok kişinin bulmasına yardımcı olur. Ücretsizdir, GitHub hesabı gerekir. Açılan sayfada sağ üstteki Star düğmesine basın.|Star DPIShield on GitHub; it helps more people find it. It is free and needs a GitHub account. Press the Star button at the top right of the page that opens.]]</p>
     <a class="btn primary" href="{{REPO}}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-star"/></svg>[[GitHub'da yıldızla|Star on GitHub]]</a>
   </article>
-  <article class="card s6">
-    <div class="card-h"><span class="ico red"><svg><use href="#i-heart"/></svg></span><h3>GitHub Sponsors · AutoDPI</h3></div>
-    <p class="coffee-lead">[[DPIShield, AutoDPI üzerine kurulu. AutoDPI'nın yazarı onu sürdürüyor; destek olmak isterseniz yeri burası.|DPIShield is built on AutoDPI, whose author keeps that project going. This is where you can support him.]]</p>
-    <a class="btn primary" href="{{SPONSORS}}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-heart"/></svg>[[GitHub Sponsors'ta destek ol|Sponsor on GitHub]]</a>
-  </article>
   {{MINE_CARD}}
-  <article class="card s6">
-    <div class="card-h"><span class="ico orange"><svg><use href="#i-coin"/></svg></span><h3>[[Kripto · AutoDPI|Crypto · AutoDPI]]</h3></div>
-    <ul class="mlist">
-      <li data-addr="{{BTC}}"><span class="qrbox">{{BTC_QR}}</span><div class="t"><b>Bitcoin (BTC)</b><small>[[Yalnızca Bitcoin ağı|Bitcoin network only]]</small><code class="addr">{{BTC}}</code></div><button type="button" class="btn sm" data-copy aria-label="[[Bitcoin adresini kopyala|Copy the Bitcoin address]]"><svg aria-hidden="true"><use href="#i-copy"/></svg>[[Kopyala|Copy]]</button></li>
-      <li data-addr="{{USDT}}"><span class="qrbox">{{USDT_QR}}</span><div class="t"><b>Tether (USDT)</b><small>[[Yalnızca TRON (TRC-20) ağı|TRON (TRC-20) network only]]</small><code class="addr">{{USDT}}</code></div><button type="button" class="btn sm" data-copy aria-label="[[USDT adresini kopyala|Copy the USDT address]]"><svg aria-hidden="true"><use href="#i-copy"/></svg>[[Kopyala|Copy]]</button></li>
-    </ul>
-    <div class="card-f">[[Bu adresler AutoDPI'nın yazarınındır. Başka bir ağdan gönderilen para kaybolur.|These addresses belong to AutoDPI's author. Coins sent over another network are lost.]]</div>
-  </article>
 </section>
 
 </main>

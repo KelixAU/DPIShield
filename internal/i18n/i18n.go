@@ -74,6 +74,11 @@ func Normalize(tag string) string {
 }
 
 func resolve(prev, hadPrev bool) bool {
+	// The name the variable carried before the rename is still read, so a
+	// script that sets the old one keeps working.
+	if l := Normalize(os.Getenv("DPISHIELD_LANG")); l != "" {
+		return l == "tr"
+	}
 	if l := Normalize(os.Getenv("AUTODPI_LANG")); l != "" {
 		return l == "tr"
 	}

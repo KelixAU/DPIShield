@@ -228,3 +228,6 @@ body.mini > *, .m-body > * { flex-shrink: 0; }
 #askbtns .m-btn:hover { filter: brightness(.95); }
 
 @media (prefers-reduced-motion: reduce) { body.mini * { transition: none !important; } }
+
+/* See style.css: a wallet with no address is not shown. */
+li[data-addr=""] { display: none; }

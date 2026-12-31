@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-WORK=$(mktemp -d "${TMPDIR:-/tmp}/autodpi-qr.XXXXXX")
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/dpishield-qr.XXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 swiftc -O -module-cache-path "$WORK/modcache" macos-app/tools/make-qr.swift -o "$WORK/make-qr"
 

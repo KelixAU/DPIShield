@@ -16,14 +16,14 @@ func TestTheReportHoldsWhatItSaysAndWarnsFirst(t *testing.T) {
 		t.Skip("the stand-in program is a shell script")
 	}
 	dir := t.TempDir()
-	self := filepath.Join(dir, "autodpi")
+	self := filepath.Join(dir, "dpishield")
 	// A stand-in for the program: it answers what it was asked, and fails
 	// for the service being down as the real one does.
 	script := "#!/bin/sh\nif [ \"$1\" = status ]; then echo 'error: the service is not running' >&2; exit 1; fi\necho \"$@ lang=$AUTODPI_LANG\"\n"
 	if err := os.WriteFile(self, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	log := filepath.Join(dir, "autodpi.log")
+	log := filepath.Join(dir, "dpishield.log")
 	if err := os.WriteFile(log, []byte(strings.Repeat("old line\n", 200000)+"the last line\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +47,7 @@ func TestTheReportHoldsWhatItSaysAndWarnsFirst(t *testing.T) {
 		r.Close()
 		files[f.Name] = string(b)
 	}
-	for _, name := range []string{"about.txt", "version.txt", "status.txt", "doctor.txt", "list.txt", "networks.txt", "events.txt", "autodpi.log", "READ-ME-FIRST.txt"} {
+	for _, name := range []string{"about.txt", "version.txt", "status.txt", "doctor.txt", "list.txt", "networks.txt", "events.txt", "dpishield.log", "READ-ME-FIRST.txt"} {
 		if _, ok := files[name]; !ok {
 			t.Errorf("no %s in the report (has %v)", name, keys(files))
 		}
@@ -64,7 +64,7 @@ func TestTheReportHoldsWhatItSaysAndWarnsFirst(t *testing.T) {
 		t.Errorf("status.txt = %q", s)
 	}
 	// The end of the log, from the start of a line.
-	l := files["autodpi.log"]
+	l := files["dpishield.log"]
 	if len(l) > tailBytes || !strings.HasSuffix(l, "the last line\n") || !strings.HasPrefix(l, "old line\n") {
 		t.Errorf("log: %d bytes, starts %q, ends %q", len(l), l[:min(20, len(l))], l[max(0, len(l)-20):])
 	}
@@ -126,7 +126,7 @@ func TestTheReportIsNotWrittenThroughALink(t *testing.T) {
 		t.Skip("the stand-in program is a shell script")
 	}
 	dir := t.TempDir()
-	self := filepath.Join(dir, "autodpi")
+	self := filepath.Join(dir, "dpishield")
 	if err := os.WriteFile(self, []byte("#!/bin/sh\necho ok\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}

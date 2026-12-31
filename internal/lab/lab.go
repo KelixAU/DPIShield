@@ -142,7 +142,7 @@ func Run(ctx context.Context, o Options) error {
 	}
 
 	// sing-box's own fragmenters, as plain SOCKS inbounds.
-	dir, err := os.MkdirTemp("", "autodpi-lab-")
+	dir, err := os.MkdirTemp("", "dpishield-lab-")
 	if err != nil {
 		return err
 	}

@@ -40,18 +40,19 @@ func Trust(caPath string) error {
 	// Already trusted: nothing to do. Adding it a second time is an error
 	// ("exit status 1"), which used to turn the switch back off for a Mac
 	// whose certificate was trusted all along.
-	if trustedDER(der) {
+	if trustedDER(der) && trustSettings(caPath) {
 		return nil
 	}
-	if err := exec.Command("/usr/bin/security", "add-trusted-cert", "-d", "-r", "trustRoot",
-		"-k", "/Library/Keychains/System.keychain", caPath).Run(); err != nil {
-		if trustedDER(der) {
-			return nil // it took, whatever it said
+	addErr := exec.Command("/usr/bin/security", "add-trusted-cert", "-d", "-r", "trustRoot",
+		"-k", "/Library/Keychains/System.keychain", caPath).Run()
+	// What matters is the trust setting, not the command's word and not the
+	// certificate's presence: both can say yes while macOS still refuses the
+	// certificates the engine mints from it.
+	if !trustedDER(der) || !trustSettings(caPath) {
+		if addErr != nil {
+			return addErr
 		}
-		return err
-	}
-	if !trustedDER(der) {
-		return errors.New("the trust setting did not take")
+		return errors.New("the certificate is in the keychain but macOS does not trust it")
 	}
 	return nil
 }
@@ -71,7 +72,7 @@ func Trusted(caPath string) bool {
 	if err != nil {
 		return false
 	}
-	return trustedDER(der)
+	return trustedDER(der) && trustSettings(caPath)
 }
 
 // certDER is the certificate file's DER bytes.
@@ -85,6 +86,21 @@ func certDER(caPath string) ([]byte, error) {
 		return nil, errors.New("ech: unreadable CA file")
 	}
 	return block.Bytes, nil
+}
+
+// trustSettings reports whether macOS actually trusts this certificate for
+// TLS, not merely whether it is in the keychain. A certificate that landed
+// without a trust setting - add-trusted-cert refused, and the file imported
+// anyway - is present and trusted by nothing, and every page the engine
+// inspects shows a warning while the switch says ECH is on.
+func trustSettings(caPath string) bool {
+	for _, policy := range []string{"basic", "ssl"} {
+		if err := exec.Command("/usr/bin/security", "verify-cert", "-c", caPath,
+			"-p", policy, "-L").Run(); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 // trustedDER reports whether the system keychain holds this certificate.

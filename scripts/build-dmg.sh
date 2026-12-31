@@ -17,7 +17,7 @@ cd "$(dirname "$0")/.."
 OUT=${1:-dist/DPIShield.dmg}
 APP=dist/DPIShield.app
 [ -d "$APP" ] || { echo "no $APP: run scripts/build.sh and scripts/build-app.sh first" >&2; exit 1; }
-[ -x "$APP/Contents/Resources/autodpi" ] || { echo "$APP does not carry the service program (scripts/build.sh, then scripts/build-app.sh)" >&2; exit 1; }
+[ -x "$APP/Contents/Resources/dpishield" ] || { echo "$APP does not carry the service program (scripts/build.sh, then scripts/build-app.sh)" >&2; exit 1; }
 codesign --verify --strict "$APP"
 
 WORK=$(mktemp -d)

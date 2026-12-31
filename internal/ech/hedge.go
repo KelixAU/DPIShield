@@ -49,6 +49,15 @@ type Event struct {
 	Engine string        // the engine that opened it
 	Err    string        // why the ECH attempt failed
 	Took   time.Duration // from the first attempt to the one that opened
+	// Plain marks a site whose ECH handshake failed and whose connection was
+	// then made without it: the name is on the wire, and the user is owed a
+	// line that says so rather than a page that quietly got worse.
+	Plain bool
+	// Cut marks a connection the site answered and then reset. No engine
+	// opened it and nothing was replayed: the report is so the daemon looks at
+	// the site and finds one, the way it does for a connection the observer
+	// saw cut.
+	Cut bool
 }
 
 const (
@@ -234,7 +243,7 @@ func (s *Server) evictLadderLocked() {
 // report per host per reportEvery: the daemon probes before it lists anything,
 // so a second report about the same host in the same minutes changes nothing.
 func (s *Server) report(ev Event) {
-	if s.opts.Events == nil || ev.Host == "" || ev.Engine == "" {
+	if s.opts.Events == nil || ev.Host == "" || (ev.Engine == "" && !ev.Cut && !ev.Plain) {
 		return
 	}
 	now := time.Now()
@@ -249,6 +258,22 @@ func (s *Server) report(ev Event) {
 	s.reported[ev.Host] = now
 	s.mu.Unlock()
 	s.opts.Events(ev)
+}
+
+// reportPlain tells the daemon that a site's key did not work and the
+// connection was made without it. The site still opens; what is lost is the
+// reason it opens, so the user hears about it once rather than never.
+func (s *Server) reportPlain(host, dest string, why error) {
+	s.report(Event{Host: host, Dest: dest, Plain: true, Err: errText(why)})
+}
+
+// reportCut tells the daemon that a site answered and then cut the connection.
+// Nothing is replayed on this path: a second attempt would send the request
+// again and could act on it twice. The report is what puts the site in front of
+// the judge, which finds the engine that opens it, and the next connection goes
+// there because an engine's rules come before the ECH rule.
+func (s *Server) reportCut(host, dest string, why error) {
+	s.report(Event{Host: host, Dest: dest, Cut: true, Err: errText(why)})
 }
 
 // slowWin counts a race the ECH path merely lost on time rather than failed.

@@ -112,7 +112,7 @@ func TestArea4_ServeSurvivesTransientAcceptError(t *testing.T) {
 // BUG (low): after a SIGKILLed daemon the socket file remains; Call then
 // reports a raw "connect: connection refused" rather than "daemon is not
 // running", unlike the "no such file" case and unlike the macOS app, which maps
-// ECONNREFUSED to "not running". `autodpi status` is what a user types after
+// ECONNREFUSED to "not running". `dpishield status` is what a user types after
 // a crash.
 func TestArea4_CallOnStaleSocketSaysDaemonNotRunning(t *testing.T) {
 	path := area4Sock(t)

@@ -1,6 +1,6 @@
 #!/bin/bash
-# Build the single self-contained binary: autodpi with sing-box and ciadpi
-# embedded. Output: dist/autodpi (AUTODPI_OUT=path overrides it)
+# Build the single self-contained binary: dpishield with sing-box and ciadpi
+# embedded. Output: dist/dpishield (AUTODPI_OUT=path overrides it)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -17,11 +17,11 @@ scripts/gen-payload-hashes.sh 'embedbins' payload_hashes_gen.go sing-box ciadpi
 # tracked file): bin/'s own list is rewritten by whatever was built last.
 [ -n "${SB_NOPIN:-}" ] || [ "$(shasum -a 256 bin/sing-box | awk '{print $1}')" = "$(awk '$2 == "darwin-arm64" { print $1 }' tools/singbox/expected.sha256)" ] ||
     { echo "bin/sing-box is not the build tools/singbox/expected.sha256 names; run the fetch script again" >&2; exit 1; }
-OUT=${AUTODPI_OUT:-dist/autodpi}
+OUT=${AUTODPI_OUT:-dist/dpishield}
 # Go's switches as the release needs them, whatever the shell or `go env -w`
 # says (GOENV=off: an empty variable alone does not override a saved one):
 # no extra flags, the baseline processor, the Go that go.mod names.
 export GOENV=off GOFIPS140=off GOFLAGS= GOEXPERIMENT= GOAMD64=v1 GOARM64=v8.0 GOWORK=off GOTOOLCHAIN="go$(awk '$1=="go"{print $2; exit}' go.mod)"
 mkdir -p "$(dirname "$OUT")"
-CGO_ENABLED=0 go build -tags embedbins -trimpath -ldflags "-s -w" -o "$OUT" ./cmd/autodpi
+CGO_ENABLED=0 go build -tags embedbins -trimpath -ldflags "-s -w" -o "$OUT" ./cmd/dpishield
 ls -lh "$OUT"

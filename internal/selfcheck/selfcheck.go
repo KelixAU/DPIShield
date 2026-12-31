@@ -44,7 +44,7 @@ func Sweep(base string, olderThan time.Duration) {
 }
 
 // Prefix starts the name of every work directory, for Sweep.
-const Prefix = ".autodpi-selftest-"
+const Prefix = ".dpishield-selftest-"
 
 // oldPrefix is what it was up to 0.2.3.
 const oldPrefix = ".selftest-"

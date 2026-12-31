@@ -115,7 +115,7 @@ func helloWithName(name []byte) []byte {
 
 // A server_name is an ASCII host name (RFC 6066). Other bytes are not
 // lower-cased into something new, and control bytes (terminal escapes) never
-// reach the journal or `autodpi log`.
+// reach the journal or `dpishield log`.
 func TestParseRejectsNonHostBytes(t *testing.T) {
 	if got, err := Parse(helloWithName([]byte("Ok.Example.NET"))); err != nil || got != "ok.example.net" {
 		t.Fatalf("plain name: %q %v", got, err)
@@ -157,5 +157,40 @@ func TestHugeHandshakeIsNotBuffered(t *testing.T) {
 	got, isTLS, err := ReadFirstFlight(&scripted{chunks: [][]byte{first}}, time.Second)
 	if isTLS || err != nil || len(got) != len(first) {
 		t.Fatalf("got %d bytes, isTLS=%v, err=%v", len(got), isTLS, err)
+	}
+}
+
+// helloWithExt is a minimal ClientHello with one extra extension after the
+// server_name.
+func helloWithExt(name string, typ uint16, data []byte) []byte {
+	u16 := func(n int) []byte { return []byte{byte(n >> 8), byte(n)} }
+	sniData := append(append([]byte{0}, u16(len(name))...), name...)
+	ext := append(append([]byte{0, 0}, u16(len(sniData)+2)...), append(u16(len(sniData)), sniData...)...)
+	ext = append(ext, append(append([]byte{byte(typ >> 8), byte(typ)}, u16(len(data))...), data...)...)
+	body := []byte{0x03, 0x03}
+	body = append(body, make([]byte, 32)...)
+	body = append(body, 0, 0, 2, 0x13, 0x01, 1, 0)
+	body = append(append(body, u16(len(ext))...), ext...)
+	hs := append([]byte{0x01, 0, byte(len(body) >> 8), byte(len(body))}, body...)
+	return append(append([]byte{0x16, 0x03, 0x01}, u16(len(hs))...), hs...)
+}
+
+// A client that offers ECH has encrypted the real name: the outer server_name
+// is a public name (test.defo.ie publishes public.test.defo.ie) and the engine
+// must not terminate it, or the browser is answered with a certificate for a
+// name it is not talking to.
+func TestOffersECH(t *testing.T) {
+	ech := helloWithExt("public.test.defo.ie", 0xfe0d, []byte{0, 4, 1, 2, 3, 4})
+	if !OffersECH(ech) {
+		t.Fatal("an encrypted_client_hello was not seen")
+	}
+	if got, err := Parse(ech); err != nil || got != "public.test.defo.ie" {
+		t.Fatalf("the outer name is still what Parse reads: %q %v", got, err)
+	}
+	if OffersECH(helloWithExt("example.com", 0x000a, nil)) {
+		t.Fatal("a supported_groups extension was taken for ECH")
+	}
+	if OffersECH([]byte("GET / HTTP/1.1\r\n")) {
+		t.Fatal("a plain request was taken for ECH")
 	}
 }

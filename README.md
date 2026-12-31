@@ -39,11 +39,11 @@ That certificate exists for one reason. For Safari to use ECH, the connection ha
 
 To remove all of it, certificate included, in one command:
 
-    sudo "/Library/Application Support/DPIShield/autodpi" uninstall --purge
+    sudo "/Library/Application Support/DPIShield/dpishield" uninstall --purge
 
 ## Install
 
-1. Download `DPIShield-1.0.0.dmg` from the releases page.
+1. Download `DPIShield-1.2.0.dmg` from the releases page.
 2. Open it, drag DPIShield to Applications, and open it.
 3. Settings, then turn on Enable ECH.
 

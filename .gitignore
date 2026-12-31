@@ -24,3 +24,6 @@ rsrc_windows_*.syso
 *.prof
 *.out
 .DS_Store
+
+# a build of ./cmd/dpishield lands here by default
+dpishield

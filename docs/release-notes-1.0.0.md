@@ -19,7 +19,7 @@ What is not hidden either way is the server's address. A site with an address of
 
 To remove everything, certificate included, in one command:
 
-    sudo "/Library/Application Support/DPIShield/autodpi" uninstall --purge
+    sudo "/Library/Application Support/DPIShield/dpishield" uninstall --purge
 
 ## Requirements
 

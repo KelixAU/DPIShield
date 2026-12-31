@@ -121,7 +121,7 @@ func TestReviewBackRestoreFails(t *testing.T) {
 	_ = os.Remove
 }
 
-// `sudo autodpi install`: service.Install starts the new daemon, whose Resume
+// `sudo dpishield install`: service.Install starts the new daemon, whose Resume
 // runs cleanup, while InstallTray's ReplaceTree is copying the app into
 // newPath(AppPath). Here cleanup runs once, while the copy is half done.
 func TestReviewReplaceTreeVersusDaemonStartCleanup(t *testing.T) {

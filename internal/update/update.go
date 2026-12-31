@@ -100,7 +100,7 @@ func platform(goos, arch string) string {
 	case "darwin/arm64":
 		return "dpishield-macos-arm64-"
 	case "windows/amd64":
-		return "autodpi-windows-amd64-"
+		return "dpishield-windows-amd64-"
 	}
 	return ""
 }
@@ -310,7 +310,7 @@ func digits(s string) int {
 	return n
 }
 
-// Staged is a verified release unpacked in Dir: the autodpi binary at its
+// Staged is a verified release unpacked in Dir: the dpishield binary at its
 // root, beside the other files of the archive (DPIShield.app, autodpi-tray.exe).
 type Staged struct {
 	Version string `json:"version"`

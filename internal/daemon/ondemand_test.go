@@ -26,8 +26,8 @@ func TestCiadpiRunsOnlyWhileItIsWanted(t *testing.T) {
 	if _, err := os.Stat(bin); err != nil {
 		t.Skip("no ciadpi binary")
 	}
-	self := filepath.Join(t.TempDir(), "autodpi")
-	if b, err := exec.Command("go", "build", "-o", self, "../../cmd/autodpi").CombinedOutput(); err != nil {
+	self := filepath.Join(t.TempDir(), "dpishield")
+	if b, err := exec.Command("go", "build", "-o", self, "../../cmd/dpishield").CombinedOutput(); err != nil {
 		t.Skipf("%v: %s", err, b)
 	}
 	d, f := rig(t, Options{})
@@ -97,8 +97,8 @@ func TestASlowCiadpiIsFoundOnceItListens(t *testing.T) {
 		t.Skip("no ciadpi binary")
 	}
 	dir := t.TempDir()
-	self, slow := filepath.Join(dir, "autodpi"), filepath.Join(dir, "ciadpi")
-	if b, err := exec.Command("go", "build", "-o", self, "../../cmd/autodpi").CombinedOutput(); err != nil {
+	self, slow := filepath.Join(dir, "dpishield"), filepath.Join(dir, "ciadpi")
+	if b, err := exec.Command("go", "build", "-o", self, "../../cmd/dpishield").CombinedOutput(); err != nil {
 		t.Skipf("%v: %s", err, b)
 	}
 	if err := os.WriteFile(slow, []byte("#!/bin/sh\nsleep 6\nexec '"+bin+"' \"$@\"\n"), 0o755); err != nil {

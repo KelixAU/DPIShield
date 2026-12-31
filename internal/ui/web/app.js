@@ -1180,7 +1180,7 @@ const REPORT = {
   done: (r) => T("Rapor yazıldı: ", "Report written: ") + r.path + ". " + r.warning,
 };
 
-// The checks (what `autodpi doctor` printed): the result is a list of its
+// The checks (what `dpishield doctor` printed): the result is a list of its
 // own, shown in a card below.
 const DOCTOR = {
   id: "doctor", group: "svc", path: "/api/doctor", sym: "k-pulse", color: "mint", label: T("Çalıştır", "Run"), title: T("Denetimleri çalıştır", "Run the checks"),
@@ -1318,7 +1318,7 @@ setInterval(() => { if (!document.hidden) poll(); }, 5000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { poll(); syncHide(); } }); // looked at again: not what was true an hour ago
 
 // Held open while this page is open in any tab: once nobody holds it the page
-// server stops (cmd/autodpi/ui.go), so a closed tab leaves nothing behind.
+// server stops (cmd/dpishield/ui.go), so a closed tab leaves nothing behind.
 // Opened again after a break (sleep, say); given up when the server is gone.
 // One tab holds it for all and the next takes over when it is closed: a
 // browser opens six connections to one address, and six tabs with one each
@@ -1335,5 +1335,5 @@ async function hold() {
     await new Promise((res) => setTimeout(res, 2000));
   }
 }
-if (navigator.locks) navigator.locks.request("autodpi-hold", hold);
+if (navigator.locks) navigator.locks.request("dpishield-hold", hold);
 else hold();

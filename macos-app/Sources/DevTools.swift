@@ -7,7 +7,7 @@ import AppKit
 ///   DPIShield --selftest              query the daemon once, print what was parsed
 ///   DPIShield --selftest-pause        pause, check state, resume, check state
 ///   DPIShield --selftest-store        the same through AppStore, as the pause button does it
-///   DPIShield --selftest-ui           start `autodpi ui --no-open`, fetch its page, stop it
+///   DPIShield --selftest-ui           start `dpishield ui --no-open`, fetch its page, stop it
 ///   DPIShield --render DIR [--mock]   render the popover (light/dark, both tabs) to PNGs
 ///   DPIShield --setup-check           run the carried program through the Install button's wrapper, without the administrator prompt
 @MainActor
@@ -175,7 +175,7 @@ enum DevTools {
             print("setup: wrapper returned success where exit 3 was expected")
             exit(1)
         }
-        let left = (try? FileManager.default.contentsOfDirectory(atPath: "/tmp"))?.filter { $0.hasPrefix("autodpi-setup.") } ?? []
+        let left = (try? FileManager.default.contentsOfDirectory(atPath: "/tmp"))?.filter { $0.hasPrefix("dpishield-setup.") } ?? []
         print(left.isEmpty ? "setup: no copy left behind" : "setup: LEFT BEHIND \(left)")
         exit(left.isEmpty ? 0 : 1)
     }

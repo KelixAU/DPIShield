@@ -91,7 +91,7 @@ type Config struct {
 	WarpOff bool `json:"warp_off,omitempty"`
 	// UpdateCheckHours is how often GitHub is asked for a newer release (0:
 	// only when the user asks). A newer one is announced, and installed when
-	// the user asks for it (the Update button, `autodpi update install`);
+	// the user asks for it (the Update button, `dpishield update install`);
 	// nothing installs by itself. The daemon reads the value afresh before
 	// every look, so a change needs no restart. (0.1.1 had "auto_update"; a
 	// file that still has the key loads as before, and Tidy takes it out.)
@@ -256,15 +256,11 @@ func (c Config) Validate() error {
 		return errors.New(i18n.T(`config: language "tr", "en" ya da boş (sistemin dili) olmalı`, `config: language must be "tr", "en" or empty (the system's)`))
 	}
 	for _, h := range c.DoHServers {
-		// They become https://<h>/dns-query and a sing-box server address: a
-		// bare IP literal, no port, no zone, nothing else.
-		a, err := netip.ParseAddr(h)
-		if err != nil || a.Zone() != "" {
-			return fmt.Errorf(i18n.T("config: doh_servers girdisi %q bir IP adresi değil (IPv4 ya da IPv6; port ve köşeli parantez olmadan)",
-				"config: doh_servers entry %q is not an IP address (IPv4 or IPv6, without port or brackets)"), h)
-		}
-		if a = a.Unmap(); a.IsUnspecified() || a.IsMulticast() {
-			return fmt.Errorf(i18n.T("config: doh_servers girdisi %q bir sunucu adresi olamaz", "config: doh_servers entry %q cannot be a server's address"), h)
+		// An address, or a resolver's own endpoint: a name with the path it
+		// answers on (a filtered resolver hands out one per account). No port,
+		// no brackets, no query.
+		if err := CheckDoHServer(h); err != nil {
+			return err
 		}
 	}
 	// It is sent as a TLS server name: a host name and nothing else (a port,
@@ -336,8 +332,12 @@ func (c *Config) repair() {
 	// none left, the defaults apply).
 	kept := c.DoHServers[:0:0]
 	for _, h := range c.DoHServers {
-		if a, err := netip.ParseAddr(h); err == nil && a.Zone() == "" {
-			if a = a.Unmap(); a.IsUnspecified() || a.IsMulticast() {
+		// Only an address that can be no server's is dropped here; anything
+		// else is left for Validate to refuse, so the settings page says so
+		// instead of quietly saving nothing.
+		host, _, _ := strings.Cut(DoHServer(h), "/")
+		if a, err := netip.ParseAddr(host); err == nil {
+			if a.Zone() != "" || a.Unmap().IsUnspecified() || a.Unmap().IsMulticast() {
 				warn(i18n.T("doh_servers içindeki %q bir sunucu adresi olamaz; atlandı", "doh_servers entry %q cannot be a server's address; left out"), h)
 				continue
 			}
@@ -441,4 +441,74 @@ func ValidSNI(s string) bool {
 	}
 	last := s[strings.LastIndex(s, ".")+1:]
 	return strings.ContainsFunc(last, func(r rune) bool { return r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' })
+}
+
+// DoHServer is a resolver entry as the client wants it: no scheme (the client
+// builds https itself) and no trailing /dns-query, which it appends.
+func DoHServer(s string) string {
+	s = strings.TrimSpace(s)
+	for _, p := range []string{"https://", "HTTPS://", "http://"} {
+		s = strings.TrimPrefix(s, p)
+	}
+	s = strings.TrimSuffix(s, "/")
+	s = strings.TrimSuffix(s, "/dns-query")
+	return s
+}
+
+// CheckDoHServer says whether an entry names a DoH server: an IP address, or a
+// name with an optional path for a resolver that answers on one. A scheme is
+// accepted and dropped, since pasting the endpoint as a URL is what people do.
+func CheckDoHServer(s string) error {
+	raw := s
+	// Spaces at the edges are what a paste brings; a control character
+	// anywhere is not a server and is not trimmed away.
+	if strings.ContainsFunc(raw, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+		return fmt.Errorf(i18n.T("config: doh_servers girdisi %q kontrol karakteri içeriyor", "config: doh_servers entry %q contains a control character"), raw)
+	}
+	if raw == "" {
+		return errors.New(i18n.T("config: doh_servers girdisi boş olamaz", "config: doh_servers entry cannot be empty"))
+	}
+	h := DoHServer(raw)
+	if h == "" || strings.ContainsAny(h, " \t") || strings.Contains(h, "://") || strings.Contains(h, "?") {
+		return fmt.Errorf(i18n.T("config: doh_servers girdisi %q bir sunucu değil", "config: doh_servers entry %q is not a server"), raw)
+	}
+	host, path, hasPath := strings.Cut(h, "/")
+	if a, err := netip.ParseAddr(host); err == nil {
+		if hasPath {
+			return fmt.Errorf(i18n.T("config: doh_servers girdisi %q bir IP adresi ve yol taşıyor; yol yalnızca alan adıyla kullanılır", "config: doh_servers entry %q is an address with a path; a path goes with a host name"), raw)
+		}
+		if a.Zone() != "" || a.Unmap().IsUnspecified() || a.Unmap().IsMulticast() {
+			return fmt.Errorf(i18n.T("config: doh_servers girdisi %q bir sunucu adresi olamaz", "config: doh_servers entry %q cannot be a server's address"), raw)
+		}
+	} else if strings.Contains(host, ":") || !ValidSNI(host) {
+		return fmt.Errorf(i18n.T("config: doh_servers girdisi %q bir IP adresi ya da alan adı değil (ör. 1.1.1.1 ya da dns.example.com/kimlik)",
+			"config: doh_servers entry %q is neither an IP address nor a host name (for example 1.1.1.1 or dns.example.com/id)"), raw)
+	}
+	if hasPath {
+		if len(path) == 0 || len(path) > 200 {
+			return fmt.Errorf(i18n.T("config: doh_servers girdisi %q yol bölümü boş ya da çok uzun", "config: doh_servers entry %q has an empty or over-long path"), raw)
+		}
+		for _, r := range path {
+			ok := r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune("-._~/+=", r)
+			if !ok {
+				return fmt.Errorf(i18n.T("config: doh_servers girdisi %q yolunda geçersiz bir karakter var", "config: doh_servers entry %q has an invalid character in its path"), raw)
+			}
+		}
+	}
+	return nil
+}
+
+// DoHNeedsProxy reports whether a resolver is given by name rather than by
+// address. Such an entry has to be looked up before it can be dialled, and
+// sing-box would look it up with itself: the daemon's forwarder does that
+// lookup through the default resolvers instead, so it runs for a named entry
+// even when nothing is being learned.
+func (c Config) DoHNeedsProxy() bool {
+	for _, h := range c.DoHServers {
+		host, _, _ := strings.Cut(DoHServer(h), "/")
+		if _, err := netip.ParseAddr(host); err != nil {
+			return true
+		}
+	}
+	return false
 }

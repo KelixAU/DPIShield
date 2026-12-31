@@ -1,7 +1,7 @@
 import Foundation
 import AppKit
 
-/// Runs `autodpi ui` (the browser based settings page) and remembers its
+/// Runs `dpishield ui` (the browser based settings page) and remembers its
 /// address so a second click re-opens the page instead of starting a second server.
 @MainActor
 final class SettingsLauncher: ObservableObject {
@@ -41,15 +41,15 @@ final class SettingsLauncher: ObservableObject {
         var candidates: [String] = []
         if let b = env["AUTODPI_BIN"], !b.isEmpty { candidates.append(b) }
         candidates += [
-            "/Library/Application Support/DPIShield/autodpi",
-            "/usr/local/bin/autodpi",
-            "/opt/homebrew/bin/autodpi",
+            "/Library/Application Support/DPIShield/dpishield",
+            "/usr/local/bin/dpishield",
+            "/opt/homebrew/bin/dpishield",
             // A five-minute trial's copy (AppStore.startTrial), before any install.
-            "/Library/Application Support/DPIShield/trial/autodpi",
+            "/Library/Application Support/DPIShield/trial/dpishield",
         ]
-        // Next to the .app (dist/DPIShield.app beside dist/autodpi) for dev builds.
+        // Next to the .app (dist/DPIShield.app beside dist/dpishield) for dev builds.
         let appDir = (Bundle.main.bundlePath as NSString).deletingLastPathComponent
-        candidates.append((appDir as NSString).appendingPathComponent("autodpi"))
+        candidates.append((appDir as NSString).appendingPathComponent("dpishield"))
         return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
     }
 
@@ -78,7 +78,7 @@ final class SettingsLauncher: ObservableObject {
         }
         if isRunning { return } // still starting: it opens the page itself, a second click would open another
         guard let bin = Self.findBinary() else {
-            lastError = loc("autodpi bulunamadı (/usr/local/bin/autodpi)", "autodpi not found (/usr/local/bin/autodpi)")
+            lastError = loc("dpishield bulunamadı (/usr/local/bin/dpishield)", "dpishield not found (/usr/local/bin/dpishield)")
             return
         }
         let p = Process()

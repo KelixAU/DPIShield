@@ -3,7 +3,7 @@
 # Output in dist/release/:
 #   DPIShield-VERSION.dmg                what people install from on macOS: the app (it
 #                                      carries the service program and installs it)
-#   dpishield-macos-arm64-VERSION.zip    what installed copies update from: autodpi,
+#   dpishield-macos-arm64-VERSION.zip    what installed copies update from: dpishield,
 #                                      DPIShield.app, restore-network.sh, license and READMEs
 #   SHA256SUMS, SHA256SUMS.sig  (the signature installed copies check before
 #                                updating; key: AUTODPI_SIGN_KEY, default
@@ -49,7 +49,7 @@ if [ "$VER" != dev ]; then
         echo "commit (or stash) them first: nothing was built" >&2; exit 1; }
     echo "== release $VER from commit $(git rev-parse --short HEAD)"
 fi
-rm -rf "$OUT" dist/autodpi dist/DPIShield.app
+rm -rf "$OUT" dist/dpishield dist/DPIShield.app
 mkdir -p "$OUT"
 DOCS="LICENSE THIRD_PARTY.md README.md"
 
@@ -100,7 +100,7 @@ if ! go test -count=1 -v ./... >"$testlog" 2>&1; then
     grep -E '^(--- FAIL|FAIL|panic:)' -B2 -A15 "$testlog" | head -120 >&2
     echo "tests failed: nothing was packaged" >&2; exit 1
 fi
-if grep -Eiq 'sing-box binary not available|no sing-box binary|helper binaries not available|not AutoDPI.s own sing-box build|dist/autodpi not built' "$testlog"; then
+if grep -Eiq 'sing-box binary not available|no sing-box binary|helper binaries not available|not AutoDPI.s own sing-box build|dist/dpishield not built' "$testlog"; then
     grep -Ei -A1 'not available|no sing-box binary|own sing-box build|not built' "$testlog" | head -20 >&2
     echo "tests that need the helper binaries were skipped: nothing was packaged" >&2; exit 1
 fi
@@ -145,11 +145,11 @@ fi
 echo "== tests passed on $(git rev-parse --short HEAD): if packaging stops below, resume it with"
 echo "   AUTODPI_TESTS_PASSED=$(git rev-parse --short HEAD) scripts/fork-release.sh"
 fi
-# The helpers inside dist/autodpi are the ones the tests just ran against:
+# The helpers inside dist/dpishield are the ones the tests just ran against:
 # the hashes compiled in must be the hashes of what is embedded.
 go test -count=1 -tags embedbins -run TestPayloadHashesMatchEmbedded ./internal/embedded/ >/dev/null || {
     echo "the embedded helpers do not match their recorded hashes: nothing was packaged" >&2; exit 1; }
-dist/autodpi selftest
+dist/dpishield selftest
 
 # Nothing is packaged with a published vulnerability in what it carries. The
 # one exception is an advisory against golang.org/x/crypto/openpgp as a whole,
@@ -184,12 +184,12 @@ novulns() {
     done
 }
 echo "== known vulnerabilities"
-novulns dist/autodpi bin/sing-box
+novulns dist/dpishield bin/sing-box
 
 scripts/build-app.sh
 M="$OUT/dpishield-macos-arm64-$VER"
 mkdir -p "$M"
-cp dist/autodpi "$M/"
+cp dist/dpishield "$M/"
 cp -R dist/DPIShield.app "$M/"
 cp scripts/restore-network.sh $DOCS "$M/"
 (cd "$OUT" && zip -qry "dpishield-macos-arm64-$VER.zip" "dpishield-macos-arm64-$VER")

@@ -15,16 +15,22 @@ type Set struct {
 	DNSSaved  string // the user's resolver settings while the daemon holds them
 	Sock      string // control socket
 	Log       string
-	Installed string // installed copy of the autodpi binary
+	Installed string // installed copy of the dpishield binary
 	// System is set for the real install root (not AUTODPI_HOME): only
 	// then may the daemon lock the directory down to administrators.
 	System bool
 }
 
-// Default honours AUTODPI_HOME so tests and dev runs can live in a scratch
-// directory instead of the system location.
+// Default honours DPISHIELD_HOME so tests and dev runs can live in a scratch
+// directory instead of the system location. The name this program carried
+// before the rename is still read, so a script or a shell that sets the old one
+// keeps working.
 func Default() Set {
-	if home := os.Getenv("AUTODPI_HOME"); home != "" {
+	home := os.Getenv("DPISHIELD_HOME")
+	if home == "" {
+		home = os.Getenv("AUTODPI_HOME")
+	}
+	if home != "" {
 		return under(home, filepath.Join(home, "ctl.sock"), filepath.Join(home, "daemon.log"))
 	}
 	s := systemDefault()
@@ -42,6 +48,6 @@ func under(root, sock, log string) Set {
 		DNSSaved:  filepath.Join(root, "dns-saved.json"),
 		Sock:      sock,
 		Log:       log,
-		Installed: filepath.Join(root, "autodpi"+exeSuffix),
+		Installed: filepath.Join(root, "dpishield"+exeSuffix),
 	}
 }

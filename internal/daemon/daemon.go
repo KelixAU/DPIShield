@@ -25,6 +25,7 @@ import (
 
 	"github.com/Shuushi0/AutoDPI/internal/audit"
 	"github.com/Shuushi0/AutoDPI/internal/config"
+	"github.com/Shuushi0/AutoDPI/internal/dnsproxy"
 	"github.com/Shuushi0/AutoDPI/internal/domain"
 	"github.com/Shuushi0/AutoDPI/internal/ech"
 	"github.com/Shuushi0/AutoDPI/internal/embedded"
@@ -110,7 +111,7 @@ type listed struct {
 type Daemon struct {
 	cfg  config.Config
 	p    paths.Set
-	self string // path of the autodpi binary, for the guard
+	self string // path of the dpishield binary, for the guard
 	log  *slog.Logger
 	opt  Options
 
@@ -215,12 +216,23 @@ type Daemon struct {
 	lastPass     time.Time     // when the last pass began (wall and monotonic: their difference is sleep)
 	passDone     time.Time     // when it ended
 	wentOffline  time.Time     // when the default route was last seen to go
+	// The names the ECH engine found a key for, and the rule set it writes.
+	echNames   echNameSet
+	dnsOnce    sync.Once
+	dnsProx    *dnsproxy.Server
+	dnsSeen    atomic.Int64 // answers the forwarder has handled
+	dnsWarned  atomic.Bool  // the "nothing has come through" line is written once
+	httpLogged atomic.Int64 // HTTPS records logged, capped by httpLogMost
+	probeMu    sync.Mutex
+	probed     map[string]time.Time                                     // names we asked about ourselves, and when
+	echProbe   func(ctx context.Context, name string) ([]string, error) // a test's stand-in for the real question
+
 	// The last ECH timeout seen for a host, for secondTimeout.
 	echTimeouts map[string]time.Time
 
-	standbyAt    time.Time     // no new plumbing check before this while one keeps failing
-	standbyFails int           // failed plumbing checks in a row while waiting to engage
-	standbyWhy   string        // what the last of them said
+	standbyAt    time.Time // no new plumbing check before this while one keeps failing
+	standbyFails int       // failed plumbing checks in a row while waiting to engage
+	standbyWhy   string    // what the last of them said
 
 	netChanged atomic.Bool // the network changed: forget the re-engage backoff (set by the monitor, read by the engage loop)
 
@@ -558,7 +570,7 @@ func (d *Daemon) Run(ctx context.Context, opt Options) error {
 
 	if c, err := net.DialTimeout("unix", d.p.Sock, time.Second); err == nil {
 		c.Close()
-		return fmt.Errorf(i18n.T("başka bir autodpi daemon'u zaten çalışıyor (%s)", "another autodpi daemon is already running (%s)"), d.p.Sock)
+		return fmt.Errorf(i18n.T("başka bir dpishield daemon'u zaten çalışıyor (%s)", "another dpishield daemon is already running (%s)"), d.p.Sock)
 	}
 	for _, dir := range []string{d.p.Support, d.p.Run} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -660,6 +672,15 @@ func (d *Daemon) Run(ctx context.Context, opt Options) error {
 	d.dial = &netx.Dialer{Timeout: 30 * time.Second}
 	d.doh = netx.NewDoHServers(d.dial, d.cfg.DoHServers)
 	d.healthDoH = netx.NewDoHServers(d.dial, d.cfg.DoHServers)
+	// A resolver given by name (a filtered resolver's own endpoint) has to be
+	// looked up before it can be dialled, and by then our own TUN may be up:
+	// the lookup goes to the default resolvers, which are addresses, so it
+	// cannot come back into the resolver being looked up.
+	boot := netx.NewDoHServers(d.dial, netx.DefaultDoHServers)
+	resolve := func(ctx context.Context, name string) ([]netip.Addr, error) {
+		return boot.LookupIPv4Within(ctx, name, 5*time.Second)
+	}
+	d.doh.Resolve, d.healthDoH.Resolve = resolve, resolve
 	d.mon = &netid.Monitor{DoH: d.doh, Log: d.log, OnChange: d.onNetChange}
 	d.val = &verdict.Validator{
 		Direct:  &probe.Prober{Dial: d.dial.DialContext, Timeout: 5 * time.Second},
@@ -716,6 +737,10 @@ func (d *Daemon) Run(ctx context.Context, opt Options) error {
 		}
 	}
 	spawn(func() { _ = d.obs.Serve(ln) })
+	// One resolver connection is kept open for as long as the service runs: a
+	// lookup after a quiet minute is the ordinary case, and its setup is two or
+	// three round trips that nothing else in the path needs to pay.
+	spawn(func() { d.doh.KeepWarm(ctx, dohWarmEvery, "example.com") })
 	spawn(func() { d.mon.Run(ctx) })
 	spawn(func() { d.candidateLoop(ctx) })
 	spawn(func() { d.storeLoop(ctx) })
@@ -760,6 +785,7 @@ func (d *Daemon) Run(ctx context.Context, opt Options) error {
 	})
 	defer watchdog.Stop()
 	d.stopSingBox() // first: give the network back before anything else goes away
+	d.closeDNSProxy()
 	d.obs.Close()
 	wg.Wait()
 	d.stopSingBox() // again: the engage loop may have been starting it, or have retaken the resolver
@@ -2159,12 +2185,30 @@ func (d *Daemon) startSingBox(ctx context.Context) error {
 	}
 	d.applyList()
 	warpProcs, warpDomains := d.warpDirect()
-	d.echEnsure() // the CA exists before the switch is first turned on (see echEnsure)
+	if srv := d.echEnsure(); srv != nil && d.cfg.ECH {
+		// The certificate has to be trusted before anything is inspected with
+		// it: an untrusted one shows every inspected page a warning, and the
+		// switch cannot be relied on to have been checked when it was turned
+		// on - a keychain change, another install or a purge can leave it
+		// trusted by nothing. Try again here, and leave ECH off if it fails,
+		// which is the same rule the switch follows.
+		if !ech.Trusted(srv.CAPath()) {
+			if err := ech.Trust(srv.CAPath()); err != nil {
+				d.log.Error("ech: the certificate is not trusted, so ECH is off until it is",
+					"err", err, "run", `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain "`+srv.CAPath()+`"`)
+				d.cfg.ECH = false
+				_ = editConfig(d.p.Config, "ech", false)
+			}
+		}
+	}
+	// The learned-name rule set has to exist before the configuration names it,
+	// or sing-box refuses the whole capture.
+	echPort := d.echPort()
 	cfg, err := singbox.Build(singbox.Options{
 		Engines: d.eng(), ObserverPort: d.obsPort, RuleDir: d.p.Run,
 		Tun: d.opt.TestPort == 0, TestPort: d.opt.TestPort,
 		BlockQUIC: d.cfg.BlockQUIC, SpoofSNI: d.cfg.SpoofSNI,
-		ECH: d.echPort(), ECHProcs: echProcs(d.cfg.ECHAllApps),
+		ECH: echPort, ECHProcs: echProcs(d.cfg.ECHAllApps), ECHNames: d.ensureECHNames(echPort), DNSProxy: d.dnsProxyPort(),
 		IPv6: d.sbV6, DoH: d.cfg.DoHServers,
 		LocalDNS: d.sbGateway, LocalSuffixes: append(domain.LocalSuffixes(), d.cfg.LocalDomains...),
 		DirectDomains: slices.Concat(warpDomains, d.cfg.DirectDomains),
@@ -2902,6 +2946,10 @@ func (d *Daemon) candidateLoop(ctx context.Context) {
 		}
 	}
 }
+
+// dohWarmEvery is how often the resolver connection is kept awake. Well under
+// the transport's idle timeout and far apart enough to be nothing to a resolver.
+const dohWarmEvery = 45 * time.Second
 
 const (
 	// judgeEvery is how long the same site is left alone after it was judged.

@@ -20,7 +20,7 @@ import (
 )
 
 // The updater: the daemon looks for a newer release and announces it. When
-// the user asks for it (the Update button, `autodpi update install`), it
+// the user asks for it (the Update button, `dpishield update install`), it
 // downloads and verifies the release, swaps it in and restarts into it;
 // nothing is installed without being asked for. The new daemon confirms
 // itself once it runs well (confirmLoop); one that keeps stopping or never
@@ -624,7 +624,7 @@ func (u *updater) fetch(ctx context.Context) error {
 			}
 			u.save()
 		}
-		u.d.note("update", r.Version, "download failed: "+err.Error()) // `autodpi update install` sends the user to the journal
+		u.d.note("update", r.Version, "download failed: "+err.Error()) // `dpishield update install` sends the user to the journal
 		return err
 	}
 	if u.st.Fetches != nil {

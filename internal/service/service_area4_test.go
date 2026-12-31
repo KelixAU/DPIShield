@@ -13,7 +13,7 @@ import (
 // BUG (low, wrong output): Describe keeps overwriting `state` for every line
 // that starts with "state =" in `launchctl print`, so the nested
 // "resource coalition"/"jetsam coalition" blocks (state = active) win over the
-// job's own top-level "state = running". `autodpi doctor` then shows
+// job's own top-level "state = running". `dpishield doctor` then shows
 // "launchd görevi  state = active" for a running daemon.
 // Read-only: only runs `launchctl print system/<label>`; skipped if not installed.
 func TestArea4_DescribeReportsTheJobsOwnState(t *testing.T) {

@@ -152,7 +152,7 @@ func targets(p paths.Set, stage string) []target {
 	if runtime.GOOS == "windows" {
 		exe = ".exe"
 	}
-	ts := []target{{src: filepath.Join(stage, "autodpi"+exe), dst: p.Installed, fresh: newPath(p.Installed)}}
+	ts := []target{{src: filepath.Join(stage, "dpishield"+exe), dst: p.Installed, fresh: newPath(p.Installed)}}
 	switch runtime.GOOS {
 	case "darwin":
 		ts = append(ts, target{src: filepath.Join(stage, "DPIShield.app"), dst: AppPath, optional: true,
@@ -551,7 +551,7 @@ var ErrSelfTest = errors.New("the new version failed its self test")
 // ErrGone is Probe's answer when the download is no longer there.
 var ErrGone = errors.New("the downloaded version is gone")
 
-// SelfTestVerdict is the exit code of `autodpi selftest` when the checks ran
+// SelfTestVerdict is the exit code of `dpishield selftest` when the checks ran
 // and found this copy unusable here; any other failure exits with 1.
 const SelfTestVerdict = 3
 
@@ -562,10 +562,10 @@ func selfTest(parent context.Context, exe, version string) error {
 	hide(cmd)
 	out, err := cmd.Output()
 	if err != nil {
-		return fmt.Errorf("the new autodpi did not answer: %w", err)
+		return fmt.Errorf("the new dpishield did not answer: %w", err)
 	}
-	if !strings.HasPrefix(string(out), "autodpi "+version+" ") {
-		return fmt.Errorf("%w: the new autodpi says %q, expected version %s", ErrSelfTest, strings.TrimSpace(string(out)), version)
+	if !strings.HasPrefix(string(out), "dpishield "+version+" ") {
+		return fmt.Errorf("%w: the new dpishield says %q, expected version %s", ErrSelfTest, strings.TrimSpace(string(out)), version)
 	}
 	ctx2, cancel2 := context.WithTimeout(parent, 2*time.Minute)
 	defer cancel2()

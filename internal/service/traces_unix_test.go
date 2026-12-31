@@ -13,7 +13,7 @@ func TestRemoveUserTracesOnMacOS(t *testing.T) {
 	oldUsers, oldLogs, oldRun, oldTemps := usersDir, trialLogs, runApp, tempDirs
 	t.Cleanup(func() { usersDir, trialLogs, runApp, tempDirs = oldUsers, oldLogs, oldRun, oldTemps })
 	tempDirs = filepath.Join(root, "folders", "*", "*")
-	put(t, root, "folders/ab/cd/T/autodpi-lab-1/f", "folders/ab/cd/T/config.json.broken-20261210-100000", "folders/ab/cd/T/other")
+	put(t, root, "folders/ab/cd/T/dpishield-lab-1/f", "folders/ab/cd/T/config.json.broken-20261210-100000", "folders/ab/cd/T/other")
 	usersDir = filepath.Join(root, "Users")
 	trialLogs = []string{filepath.Join(root, "log", "trial.log")}
 	var calls []string
@@ -26,7 +26,7 @@ func TestRemoveUserTracesOnMacOS(t *testing.T) {
 		"Library/HTTPStorages/com.kelixau.dpishield.menubar/httpstorages.sqlite", "Library/HTTPStorages/com.kelixau.dpishield.menubar.binarycookies",
 		"Library/Preferences/com.kelixau.dpishield.menubar.plist", "Library/Saved Application State/com.kelixau.dpishield.menubar.savedState/f",
 	}
-	theirs := []string{"Library/Caches/com.example/f", "Library/Preferences/com.example.plist", "Desktop/autodpi-rapor.zip"}
+	theirs := []string{"Library/Caches/com.example/f", "Library/Preferences/com.example.plist", "Desktop/dpishield-rapor.zip"}
 	put(t, root, "log/trial.log")
 	for _, u := range []string{"a", "b c"} {
 		put(t, filepath.Join(usersDir, u), append(ours, theirs...)...)
@@ -40,7 +40,7 @@ func TestRemoveUserTracesOnMacOS(t *testing.T) {
 		want(t, filepath.Join(usersDir, u), true, append(ours[1:], theirs...)...)
 	}
 	want(t, root, true, "log/trial.log", "folders/ab/cd/T/config.json.broken-20261210-100000")
-	want(t, root, false, "folders/ab/cd/T/autodpi-lab-1")
+	want(t, root, false, "folders/ab/cd/T/dpishield-lab-1")
 	if len(calls) != 0 {
 		t.Errorf("the app's settings were touched: %q", calls)
 	}

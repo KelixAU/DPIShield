@@ -45,6 +45,12 @@ type Options struct {
 	// cannot know a home router's or a company's internal names. Empty: none.
 	LocalDNS      string
 	LocalSuffixes []string
+	// DNSProxy is the port of the daemon's own DNS forwarder on loopback. When
+	// it is set every lookup goes through it, and the forwarder does the
+	// failover over the DoH servers itself: that is where a site publishing an
+	// ECH key is learned, before the browser has connected at all. Zero keeps
+	// the resolvers as they are.
+	DNSProxy      int
 	Tun           bool // capture the system; otherwise TestPort serves a mixed inbound
 	TestPort      int
 	BlockQUIC     bool
@@ -60,7 +66,12 @@ type Options struct {
 	// encrypts the name where the site publishes a key and passes the
 	// connection through where it does not. ECHProcs names the processes it
 	// takes; empty takes every app's.
-	ECH      int
+	ECH int
+	// ECHNames is the rule-set file of names that publish an ECH key, written
+	// by the daemon as it learns them. QUIC is refused for those names alone:
+	// over HTTP/3 the name travels in the clear, so the one thing this project
+	// promises would be lost, and every other site keeps HTTP/3.
+	ECHNames string
 	ECHProcs []string
 }
 
@@ -149,7 +160,7 @@ func renameRetry(from, to string) error {
 // themselves (netx.Dialer, netx.BindAddr). On Windows the rule is a second net.
 func selfProcs() []string {
 	if goos == "windows" {
-		return []string{"ciadpi.exe", "autodpi.exe"}
+		return []string{"ciadpi.exe", "dpishield.exe"}
 	}
 	return nil
 }
@@ -163,6 +174,9 @@ var goos = runtime.GOOS
 // two WebKit processes that carry its connections (the network process opens
 // the sockets, the content process opens some of its own).
 var ECHProcs = []string{"Safari", "com.apple.WebKit.Networking", "com.apple.WebKit.WebContent"}
+
+// ECHNamesTag is the rule set of names that publish an ECH key.
+const ECHNamesTag = "ech-names"
 
 // ECHPaths are the same processes by executable path, for systems where the
 // name lookup does not answer.
@@ -182,7 +196,18 @@ func dohServers(in []string) []string {
 	var out []string
 	seen := map[string]bool{}
 	for _, s := range in {
-		if s = strings.TrimSpace(s); s != "" && !seen[s] {
+		s = strings.TrimSpace(s)
+		s = strings.TrimPrefix(s, "https://")
+		s = strings.TrimPrefix(s, "http://")
+		// A resolver given with a path (a filtered resolver's own endpoint,
+		// https://dns.example/abcd) is a host here: sing-box's https server
+		// takes the host and asks /dns-query. The path is the daemon's own
+		// resolver's business, and when the forwarder is on sing-box never
+		// dials a resolver at all.
+		if i := strings.IndexByte(s, '/'); i > 0 {
+			s = s[:i]
+		}
+		if s != "" && !seen[s] {
 			seen[s] = true
 			out = append(out, s)
 		}
@@ -191,6 +216,16 @@ func dohServers(in []string) []string {
 		return append([]string(nil), DefaultDoH...)
 	}
 	return out
+}
+
+// resolverTag is the DNS server route.default_domain_resolver names: the
+// forwarder when there is one, the first DoH server otherwise. Naming a server
+// that is not in the list is a configuration sing-box refuses outright.
+func resolverTag(proxy int) string {
+	if proxy > 0 {
+		return "proxy"
+	}
+	return "doh"
 }
 
 func dohTag(i int) string {
@@ -241,8 +276,24 @@ var localNames = []string{
 // and bypasses the rules. It only resolves domain-named outbound destinations,
 // which this config never produces (flows arrive as IPs; the observer dials
 // IPs), so it points at the first resolver.
-func dnsConfig(servers []string, localDNS string, localSuffixes []string) obj {
+func dnsConfig(servers []string, localDNS string, localSuffixes []string, proxy int) obj {
 	var list []any
+	if proxy > 0 {
+		// One server, the forwarder: everything it does not answer itself it
+		// asks the DoH servers for, with the same failover the race rules
+		// below would have given. Racing here would take queries away from
+		// it, and a query it never saw is a name never learned.
+		list = append(list, obj{"type": "udp", "tag": "proxy", "server": "127.0.0.1", "server_port": proxy})
+		dns := obj{"servers": list, "final": "proxy"}
+		if ip, err := netip.ParseAddr(localDNS); err == nil && ip.Zone() == "" && len(localSuffixes) > 0 {
+			dns["servers"] = append(list, obj{"type": "udp", "tag": "local", "server": ip.String()})
+			dns["rules"] = []any{
+				obj{"domain_suffix": localSuffixes, "action": "route", "server": "local"},
+				obj{"domain_regex": localNames, "action": "route", "server": "local"},
+			}
+		}
+		return dns
+	}
 	for i, s := range servers {
 		list = append(list, obj{"type": "https", "tag": dohTag(i), "server": s, "tcp_keep_alive": lineKeepAlive})
 	}
@@ -303,7 +354,7 @@ func Build(o Options) ([]byte, error) {
 		o.SpoofMethod = "wrong-ack"
 	}
 
-	dns := dnsConfig(servers, o.LocalDNS, o.LocalSuffixes)
+	dns := dnsConfig(servers, o.LocalDNS, o.LocalSuffixes, o.DNSProxy)
 	// No AAAA answers: every name's flows are captured by the IPv4 side of
 	// the TUN (an IPv6 network's own addresses are still captured, o.IPv6).
 	dns["strategy"] = "ipv4_only"
@@ -440,11 +491,21 @@ func Build(o Options) ([]byte, error) {
 	// the list rules below.
 	rules = append(rules, obj{"rule_set": tags, "port": o.ObservePorts, "network": []string{"tcp"}, "protocol": []string{"tls"}, "outbound": "observer"})
 	rules = append(rules, listRules...)
+	if o.ECH > 0 && o.ECHNames != "" {
+		ruleSets = append(ruleSets, obj{
+			"type": "local", "tag": ECHNamesTag, "format": "source", "path": o.ECHNames,
+		})
+	}
 	if o.ECH > 0 {
 		// ECH: what the list above did not claim goes to the local ECH engine.
 		// Listed sites keep their engines: a split or rewritten ClientHello
 		// cannot also be an encrypted one. No system proxy is involved.
 		outbounds = append(outbounds, obj{"type": "socks", "tag": "ech", "server": "127.0.0.1", "server_port": o.ECH})
+		if o.ECHNames != "" {
+			// A name that publishes an ECH key loses HTTP/3 and falls back to
+			// TCP, where the engine is. Everything else keeps HTTP/3.
+			rules = append(rules, obj{"rule_set": []string{ECHNamesTag}, "port": []int{443}, "network": []string{"udp"}, "action": "reject"})
+		}
 		route := func(extra obj) obj {
 			r := obj{"port": o.ObservePorts, "network": []string{"tcp"}, "outbound": "ech"}
 			for k, v := range extra {
@@ -452,25 +513,21 @@ func Build(o Options) ([]byte, error) {
 			}
 			return r
 		}
-		quic := func(extra obj) obj {
-			r := obj{"port": []int{443}, "network": []string{"udp"}, "action": "reject"}
-			for k, v := range extra {
-				r[k] = v
-			}
-			return r
-		}
+		// QUIC is not refused here, not even for these processes. Our engine
+		// speaks TCP, and a browser that loses QUIC for everything loses
+		// HTTP/3 on every site that is not blocked at all: measured as the
+		// complaint that Safari felt slower with ECH on. A site that is
+		// blocked over QUIC fails its HTTP/3 attempt and falls back to TCP on
+		// its own, where the engine is; a site that keeps failing is on the
+		// list, and the list rule above refuses its QUIC from then on.
 		procs := o.ECHProcs
 		if len(procs) == 0 {
-			rules = append(rules, route(nil), quic(nil))
+			rules = append(rules, route(nil))
 		} else {
 			rules = append(rules, route(obj{"process_name": procs}))
 			// The same processes again by path: on a system where the name
 			// lookup fails the name rule matches nothing, and the path does.
 			rules = append(rules, route(obj{"process_path_regex": ECHPaths}))
-			// A proxy cannot carry QUIC, and a browser that has it keeps using
-			// HTTP/3 to exactly the sites ECH is for. Refused for these
-			// processes alone, it falls back to TCP, where the engine is.
-			rules = append(rules, quic(obj{"process_name": procs}), quic(obj{"process_path_regex": ECHPaths}))
 		}
 	}
 	rules = append(rules, obj{"port": o.ObservePorts, "network": []string{"tcp"}, "outbound": "observer"})
@@ -482,7 +539,7 @@ func Build(o Options) ([]byte, error) {
 		"outbounds": outbounds,
 		"route": obj{
 			"auto_detect_interface":   true,
-			"default_domain_resolver": "doh",
+			"default_domain_resolver": resolverTag(o.DNSProxy),
 			"rule_set":                ruleSets,
 			"rules":                   rules,
 			"final":                   "direct",

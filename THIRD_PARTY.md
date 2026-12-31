@@ -1,15 +1,17 @@
 # Third-party software
 
-AutoDPI is licensed under the GNU General Public License v3.0 or later (see `LICENSE`).
+DPIShield is a fork of [AutoDPI](https://github.com/Shuushi0/AutoDPI) by Shuushi0, and keeps that project's
+copyright notices and licence. DPIShield is licensed under the GNU General Public License v3.0 or later
+(see `LICENSE`).
 The release archives contain the programs below; each part keeps its own license.
 
 ## What each program contains
 
 | Program | Third-party parts |
 |---|---|
-| `autodpi` (macOS), `autodpi.exe` (Windows) | the Go standard library and runtime; golang.org/x/net and golang.org/x/sys; embedded helpers: sing-box and byedpi's `ciadpi` (both below) |
+| `dpishield` (macOS) | the Go standard library and runtime; golang.org/x/net and golang.org/x/sys; embedded helpers: sing-box and byedpi's `ciadpi` (both below) |
 | `autodpi-tray.exe` (Windows tray app) | the Go standard library and runtime; golang.org/x/net and golang.org/x/sys; fyne.io/systray (which links github.com/godbus/dbus/v5); go-webview2 with go-winloader and Microsoft's WebView2Loader.dll |
-| `AutoDPI.app` (macOS menu bar app) | none: Swift and the system frameworks only |
+| `DPIShield.app` (macOS menu bar app) | none: Swift and the system frameworks only |
 
 | Component | Version | License | Source |
 |---|---|---|---|

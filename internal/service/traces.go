@@ -12,7 +12,7 @@ import (
 // users' own folders: the window's browser data, the helpers a measurement
 // unpacked, the app's settings, temporary files an interrupted run left.
 
-// OutFile is the file `autodpi logged` writes this run's output to. It lies
+// OutFile is the file `dpishield logged` writes this run's output to. It lies
 // among the temporary files a removal deletes, and whoever started the
 // removal still reads it when something goes wrong.
 var OutFile string

@@ -195,7 +195,7 @@ var goos = runtime.GOOS
 // SaveFile writes data to path. If the directory is writable by the current
 // user it replaces the file atomically; otherwise it asks for administrator
 // rights: the macOS authorization dialog, or on Windows a UAC prompt for
-// `autodpi config-import` (saveElevated).
+// `dpishield config-import` (saveElevated).
 func SaveFile(path string, data []byte) error {
 	err := saveDirect(path, data)
 	if err == nil {
@@ -207,7 +207,7 @@ func SaveFile(path string, data []byte) error {
 	return saveAdmin(path, data)
 }
 
-// ImportConfig is `autodpi config-import FILE`, the elevated half of a
+// ImportConfig is `dpishield config-import FILE`, the elevated half of a
 // Windows save: it validates FILE with the daemon's rules and writes it to
 // path, the service's config file (never a path from the command line). FILE
 // is read once: it belongs to the unelevated caller, who could change it
@@ -261,7 +261,7 @@ func saveDirect(path string, data []byte) error {
 }
 
 func saveAdmin(path string, data []byte) error {
-	tmp, err := writeTemp("", "autodpi-config-*.json", data)
+	tmp, err := writeTemp("", "dpishield-config-*.json", data)
 	if err != nil {
 		return err
 	}

@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-// The test binary doubles as the autodpi executable that provides "guard".
+// The test binary doubles as the dpishield executable that provides "guard".
 func TestMain(m *testing.M) {
 	if len(os.Args) > 1 {
 		switch os.Args[1] {

@@ -185,7 +185,7 @@ var runApp = func(name string, args ...string) error {
 // InstallTray puts the menu bar app from next to self into /Applications. The
 // running copy is closed only after the new one is in place, so a failed copy
 // leaves it alone. It reports ErrTrayAbsent when there is nothing to install,
-// as with `sudo autodpi install` from the installed binary.
+// as with `sudo dpishield install` from the installed binary.
 func InstallTray(p paths.Set, self string) error {
 	src := filepath.Join(filepath.Dir(self), filepath.Base(update.AppPath))
 	if _, err := os.Stat(src); err != nil || src == update.AppPath {

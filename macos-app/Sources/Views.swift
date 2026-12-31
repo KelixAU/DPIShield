@@ -222,9 +222,21 @@ struct StateBadge: View {
             Circle()
                 .fill(LinearGradient(colors: [state.color.opacity(0.95), state.color.opacity(0.70)],
                                      startPoint: .top, endPoint: .bottom))
-            Image(systemName: state.symbol)
-                .font(.system(size: size * 0.46, weight: .semibold))
-                .foregroundStyle(.white)
+            // The same drawing the menu bar shows, so the shield means one
+            // thing in both places. The Apple symbol is the fallback for a
+            // bundle without the images.
+            if let art = NSImage(named: MenuBarIcon.assetName(for: state)) {
+                Image(nsImage: art)
+                    .renderingMode(.template)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: size * 0.52, height: size * 0.52)
+                    .foregroundStyle(.white)
+            } else {
+                Image(systemName: state.symbol)
+                    .font(.system(size: size * 0.46, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
         }
         .frame(width: size, height: size)
         .shadow(color: state.color.opacity(0.35), radius: 6, y: 2)
@@ -1019,7 +1031,7 @@ struct FooterView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 HStack(spacing: 6) {
-                    Text(verbatim: loc("autodpi \(s.version) · pid \(s.pid) · çalışma süresi \(s.uptime)", "autodpi \(s.version) · pid \(s.pid) · up \(s.uptime)"))
+                    Text(verbatim: loc("dpishield \(s.version) · pid \(s.pid) · çalışma süresi \(s.uptime)", "dpishield \(s.version) · pid \(s.pid) · up \(s.uptime)"))
                         .foregroundStyle(.tertiary)
                         .lineLimit(1)
                     if s.update != nil {

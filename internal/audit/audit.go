@@ -89,7 +89,7 @@ func isWildcard(addr string) bool {
 // ownProcess is a process of ours; it is no finding to see them.
 func ownProcess(name string) bool {
 	switch strings.TrimSuffix(strings.ToLower(name), ".exe") {
-	case "autodpi", "sing-box", "ciadpi":
+	case "dpishield", "sing-box", "ciadpi":
 		return true
 	}
 	return false

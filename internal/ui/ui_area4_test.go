@@ -511,7 +511,7 @@ func TestArea4_AdminScriptQuotingRealOsascript(t *testing.T) {
 // tested without root; this guards the *shape*: the staged file must not be
 // readable/writable by others (0600) so at least other users cannot swap it.
 func TestArea4_StagedFileModeIsPrivate(t *testing.T) {
-	f, err := os.CreateTemp("", "autodpi-config-*.json")
+	f, err := os.CreateTemp("", "dpishield-config-*.json")
 	if err != nil {
 		t.Fatal(err)
 	}

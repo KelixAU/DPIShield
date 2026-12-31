@@ -103,7 +103,7 @@ func (s *Server) add(w http.ResponseWriter, r *http.Request) {
 }
 
 // test asks the service to look at one site now: does it open as it is, is
-// it blocked, which engine opens it. The command line had this (`autodpi
+// it blocked, which engine opens it. The command line had this (`dpishield
 // test`); the page did not, and it is the first thing asked when a site does
 // not open. The service takes its time (every engine, each with a timeout).
 func (s *Server) test(w http.ResponseWriter, r *http.Request) {

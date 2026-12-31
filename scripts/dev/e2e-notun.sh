@@ -4,8 +4,8 @@
 # very same rules. Needs no VPN/WARP connected. Usage: scripts/dev/e2e-notun.sh
 cd "$(dirname "$0")/../.."
 SP=$(mktemp -d)
-go build -o "$SP/autodpi" ./cmd/autodpi || exit 1
-MAD=$SP/autodpi
+go build -o "$SP/dpishield" ./cmd/dpishield || exit 1
+MAD=$SP/dpishield
 # Short path on purpose: unix socket paths are limited to 104 bytes. The CLI
 # speaks English whatever the system's language, so the greps below match.
 export AUTODPI_HOME=/tmp/mad-home AUTODPI_BINDIR=$PWD/bin AUTODPI_LANG=en

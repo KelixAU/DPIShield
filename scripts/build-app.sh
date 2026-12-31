@@ -15,7 +15,7 @@ NAME=DPIShield
 command -v swiftc >/dev/null || { echo "swiftc not found; install the Command Line Tools: xcode-select --install" >&2; exit 1; }
 SDK=$(xcrun --show-sdk-path 2>/dev/null) || { echo "no macOS SDK found (xcrun --show-sdk-path failed)" >&2; exit 1; }
 
-WORK=$(mktemp -d "${TMPDIR:-/tmp}/autodpi-app.XXXXXX")
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/dpishield-app.XXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 
 # Apple Silicon only, as the service program the app carries is: built for
@@ -60,8 +60,10 @@ else
 fi
 cp "$SRC/Info.plist" "$APP/Contents/Info.plist"
 # The menu bar drawings: the Split shield per state, loaded by name at runtime.
+# Every state's drawing is in the bundle: without them the menu bar falls back
+# to a system symbol, which is how a build shipped without the Split shield.
 for f in "$SRC"/menu-bar/mb-*.png; do
-    [ -f "$f" ] || { echo "no menu bar drawings in $SRC/menu-bar" >&2; exit 1; }
+    [ -f "$f" ] || { echo "no menu bar drawings in $SRC/menu-bar: the menu bar would fall back to a system symbol" >&2; exit 1; }
     cp "$f" "$APP/Contents/Resources/"
 done
 cp "$WORK/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
@@ -69,10 +71,10 @@ printf 'APPL????' > "$APP/Contents/PkgInfo"
 # The app carries the service program: its Install button runs it, so nobody
 # has to open a Terminal. Built by scripts/build.sh; without it the app is
 # built all the same and says that it has no installer.
-if [ -x dist/autodpi ] && [ "${APP_WITHOUT_PROGRAM:-}" != 1 ]; then
-    cp dist/autodpi "$APP/Contents/Resources/autodpi"
+if [ -x dist/dpishield ] && [ "${APP_WITHOUT_PROGRAM:-}" != 1 ]; then
+    cp dist/dpishield "$APP/Contents/Resources/dpishield"
     cp scripts/restore-network.sh "$APP/Contents/Resources/restore-network.sh"
-    echo "  carries: dist/autodpi ($(du -h dist/autodpi | cut -f1 | tr -d ' '))"
+    echo "  carries: dist/dpishield ($(du -h dist/dpishield | cut -f1 | tr -d ' '))"
 else
     echo "  carries no service program (run scripts/build.sh first)" >&2
 fi

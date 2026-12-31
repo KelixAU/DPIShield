@@ -31,7 +31,7 @@ import (
 
 // Name is the file a report is written to, in the user's language like the
 // rest of what they see.
-func Name() string { return i18n.T("autodpi-rapor.zip", "autodpi-report.zip") }
+func Name() string { return i18n.T("dpishield-rapor.zip", "dpishield-report.zip") }
 
 // Warning is what the user must read before the file leaves the computer.
 func Warning() string {

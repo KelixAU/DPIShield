@@ -464,20 +464,20 @@ final class AppStore: ObservableObject {
 
     // MARK: install and uninstall
 
-    /// The service program this app carries (Contents/Resources/autodpi); in
+    /// The service program this app carries (Contents/Resources/dpishield); in
     /// a development build, the one beside the app.
     nonisolated static var bundledProgram: String? {
         let fm = FileManager.default
         if let r = Bundle.main.resourcePath {
-            let p = (r as NSString).appendingPathComponent("autodpi")
+            let p = (r as NSString).appendingPathComponent("dpishield")
             if fm.isExecutableFile(atPath: p) { return p }
         }
-        let beside = ((Bundle.main.bundlePath as NSString).deletingLastPathComponent as NSString).appendingPathComponent("autodpi")
+        let beside = ((Bundle.main.bundlePath as NSString).deletingLastPathComponent as NSString).appendingPathComponent("dpishield")
         return fm.isExecutableFile(atPath: beside) ? beside : nil
     }
 
     /// The installed service program.
-    nonisolated static let installedProgram = "/Library/Application Support/DPIShield/autodpi"
+    nonisolated static let installedProgram = "/Library/Application Support/DPIShield/dpishield"
     /// Where install puts this app.
     nonisolated static let installedApp = "/Applications/DPIShield.app"
 
@@ -515,8 +515,8 @@ final class AppStore: ObservableObject {
         trialOver = false
         let lang = L10n.turkish ? "tr" : "en"
         let d = Self.shellWord(Self.trialDir)
-        let cmd = "/bin/mkdir -p \(d) && /bin/cp -X \(Self.shellWord(program)) \(d)/autodpi && /usr/bin/xattr -c \(d)/autodpi 2>/dev/null; cd /; "
-            + "( AUTODPI_LANG=\(lang) \(d)/autodpi daemon --for 5m --log-file \(Self.shellWord(Self.trialLog)); /bin/rm -rf \(d) ) </dev/null >/dev/null 2>&1 &"
+        let cmd = "/bin/mkdir -p \(d) && /bin/cp -X \(Self.shellWord(program)) \(d)/dpishield && /usr/bin/xattr -c \(d)/dpishield 2>/dev/null; cd /; "
+            + "( AUTODPI_LANG=\(lang) \(d)/dpishield daemon --for 5m --log-file \(Self.shellWord(Self.trialLog)); /bin/rm -rf \(d) ) </dev/null >/dev/null 2>&1 &"
         Task { [weak self] in
             let err: String? = await Task.detached {
                 AppStore.runAdmin(cmd,
@@ -757,7 +757,7 @@ final class AppStore: ObservableObject {
 
     /// UserDefaults key: the menu bar shows the colored shields of earlier
     /// versions instead of the plain (template) ones. The settings page
-    /// writes it too (cmd/autodpi/ui.go colorIconKey).
+    /// writes it too (cmd/dpishield/ui.go colorIconKey).
     nonisolated static let colorIconKey = "colorIcon"
     @Published private(set) var colorIcon = UserDefaults.standard.bool(forKey: AppStore.colorIconKey)
     private var colorIconWatch: NSKeyValueObservation?
@@ -848,7 +848,7 @@ final class AppStore: ObservableObject {
         guard !busy, let program = Self.reportProgram else { return }
         busy = true
         showInfo(loc("Rapor hazırlanıyor… (bir dakika sürebilir)", "Collecting the report… (this can take a minute)"), seconds: 120)
-        let name = L10n.turkish ? "autodpi-rapor.zip" : "autodpi-report.zip"
+        let name = L10n.turkish ? "dpishield-rapor.zip" : "dpishield-report.zip"
         let desktop = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first ?? FileManager.default.homeDirectoryForCurrentUser
         let out = desktop.appendingPathComponent(name)
         Task { [weak self] in
@@ -883,11 +883,11 @@ final class AppStore: ObservableObject {
     nonisolated static func carriedCommand(_ program: String, _ args: [String]) -> String {
         let lang = L10n.turkish ? "tr" : "en"
         let words = args.map(shellWord).joined(separator: " ")
-        return "T=$(/usr/bin/mktemp -d /tmp/autodpi-setup.XXXXXX) || exit 1; "
+        return "T=$(/usr/bin/mktemp -d /tmp/dpishield-setup.XXXXXX) || exit 1; "
             + "trap '/bin/rm -rf \"$T\"' EXIT; "
-            + "/bin/cp -X \(shellWord(program)) \"$T/autodpi\" || exit 1; "
-            + "/usr/bin/xattr -c \"$T/autodpi\" 2>/dev/null; "
-            + "AUTODPI_LANG=\(lang) \"$T/autodpi\" \(words) 1>&2"
+            + "/bin/cp -X \(shellWord(program)) \"$T/dpishield\" || exit 1; "
+            + "/usr/bin/xattr -c \"$T/dpishield\" 2>/dev/null; "
+            + "AUTODPI_LANG=\(lang) \"$T/dpishield\" \(words) 1>&2"
     }
 
     /// Installs the service with the program this app carries, under the

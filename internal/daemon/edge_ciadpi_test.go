@@ -26,8 +26,8 @@ func TestCiadpiMissingVanishingAndComingBack(t *testing.T) {
 	if testing.Short() {
 		t.Skip("waits for real time")
 	}
-	self := filepath.Join(t.TempDir(), "autodpi") // its guard runs the helpers
-	if b, err := exec.Command("go", "build", "-o", self, "../../cmd/autodpi").CombinedOutput(); err != nil {
+	self := filepath.Join(t.TempDir(), "dpishield") // its guard runs the helpers
+	if b, err := exec.Command("go", "build", "-o", self, "../../cmd/dpishield").CombinedOutput(); err != nil {
 		t.Skipf("%v: %s", err, b)
 	}
 	before := runtime.NumGoroutine()
@@ -98,8 +98,8 @@ func TestCiadpiMissingVanishingAndComingBack(t *testing.T) {
 // another one after a change of network, and ciadpi keeps the one it was
 // started with: left running, it refuses every connection from then on.
 func TestCiadpiFollowsTheAddress(t *testing.T) {
-	self := filepath.Join(t.TempDir(), "autodpi")
-	if b, err := exec.Command("go", "build", "-o", self, "../../cmd/autodpi").CombinedOutput(); err != nil {
+	self := filepath.Join(t.TempDir(), "dpishield")
+	if b, err := exec.Command("go", "build", "-o", self, "../../cmd/dpishield").CombinedOutput(); err != nil {
 		t.Skipf("%v: %s", err, b)
 	}
 	d, f := rig(t, Options{})

@@ -73,19 +73,19 @@
     "rule_set": [
       {
         "format": "source",
-        "path": "/run/autodpi/blocked-tlsrec.json",
+        "path": "/run/dpishield/blocked-tlsrec.json",
         "tag": "blocked-tlsrec",
         "type": "local"
       },
       {
         "format": "source",
-        "path": "/run/autodpi/blocked-ciadpi.json",
+        "path": "/run/dpishield/blocked-ciadpi.json",
         "tag": "blocked-ciadpi",
         "type": "local"
       },
       {
         "format": "source",
-        "path": "/run/autodpi/blocked-tlsspoof.json",
+        "path": "/run/dpishield/blocked-tlsspoof.json",
         "tag": "blocked-tlsspoof",
         "type": "local"
       }

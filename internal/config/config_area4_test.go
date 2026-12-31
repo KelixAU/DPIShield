@@ -93,14 +93,14 @@ func TestArea4_LoadEdgeFiles(t *testing.T) {
 		"doh empty list":   {`{"doh_servers":[]}`, false},
 		"doh null":         {`{"doh_servers":null}`, false},
 		"doh blank":        {`{"doh_servers":[""]}`, true},
-		"doh scheme":       {`{"doh_servers":["https://1.1.1.1"]}`, true},
+		"doh scheme":       {`{"doh_servers":["https://1.1.1.1"]}`, false},      // a pasted URL is a server
 		"warp, no proxy":   {`{"engines":["warp"],"warp_profile":"/x"}`, false}, // left out: the default engines
 		"settings gone":    {`{"first_byte_ms":1,"max_conn":1,"ciadpi_args":"x","ipv4_only":false}`, false},
 		"hedge edge lo":    {`{"hedge_ms":50}`, false},
 		"hedge edge hi":    {`{"hedge_ms":60000}`, false},
 		"clean_days gone":  {`{"clean_days":0}`, false},
 		"doh v6":           {`{"doh_servers":["2606:4700:4700::1111"]}`, false},
-		"doh hostname":     {`{"doh_servers":["dns.google"]}`, true},
+		"doh hostname":     {`{"doh_servers":["dns.google"]}`, false}, // resolved, see netx.DoH.Resolve
 		"retest 8760":      {`{"retest_hours":8760}`, false},
 	}
 	for name, tc := range cases {

@@ -14,7 +14,7 @@ import (
 // confirmed: its record and the copy kept for its rollback go.
 func TestForgetEndsAPendingUpdate(t *testing.T) {
 	root := t.TempDir()
-	p := paths.Set{Support: root, Installed: filepath.Join(root, "autodpi")}
+	p := paths.Set{Support: root, Installed: filepath.Join(root, "dpishield")}
 	old := AppPath
 	AppPath = filepath.Join(root, "DPIShield.app")
 	t.Cleanup(func() { AppPath = old })

@@ -43,7 +43,7 @@ type Server struct {
 	Call       CallFunc
 	Save       SaveFunc
 	// Tray holds the actions of the app hosting this server (POST
-	// /api/tray/{action}): the Windows tray app's, or in a plain `autodpi ui`
+	// /api/tray/{action}): the Windows tray app's, or in a plain `dpishield ui`
 	// only "start-service" when the service is installed.
 	Tray map[string]func() error
 	// TrayState is what the hosting app adds to the answer of GET /api/tray,
@@ -54,8 +54,8 @@ type Server struct {
 	// path; nil where this server cannot (the tray app is not the program
 	// that is asked: there the Windows menu has the report).
 	Report func(ctx context.Context) (string, error)
-	// Doctor runs the checks of `autodpi doctor`, and Lab measures which
-	// technique opens a site on this network (`autodpi lab`); both were
+	// Doctor runs the checks of `dpishield doctor`, and Lab measures which
+	// technique opens a site on this network (`dpishield lab`); both were
 	// command-line only, and nobody is asked to open a terminal any more.
 	// The Windows tray app runs them through the permission prompt.
 	Doctor func() []Check
@@ -160,7 +160,7 @@ func (s *Server) IdleFor() time.Duration {
 func (s *Server) Touch() { s.lastUse.Store(time.Now().UnixNano()) }
 
 // hold is the request an open tab keeps open (app.js): it ends when the tab
-// is closed, and the page stops soon after (cmd/autodpi/ui.go). A hidden tab
+// is closed, and the page stops soon after (cmd/dpishield/ui.go). A hidden tab
 // keeps it, so it is still connected when it is looked at again.
 func (s *Server) hold(w http.ResponseWriter, r *http.Request) {
 	rc := http.NewResponseController(w)

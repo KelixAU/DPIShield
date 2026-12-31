@@ -12,7 +12,7 @@
 #   -i  seconds between samples (default 2)
 #   -p  sample only this process and its descendants (repeatable); without it
 #       every process that looks like DPIShield is sampled: the menu bar app,
-#       `autodpi daemon|guard|ui`, sing-box and ciadpi
+#       `dpishield daemon|guard|ui`, sing-box and ciadpi
 #
 # CPU% is derived from the growth of each process's CPU time over the sample
 # interval (100% = one core), so it is a real average, not ps's decayed figure.
@@ -41,9 +41,9 @@ function secs(t,   a, n, s) {            # [[H:]M:]S.cc or D-HH:MM:SS
 }
 function role(cmd) {
     if (cmd ~ /\.app\/Contents\/MacOS\/DPIShield( |$)/) return "app"
-    if (cmd ~ /autodpi[^ ]* guard /) return "guard"
-    if (cmd ~ /autodpi[^ ]* daemon/) return "daemon"
-    if (cmd ~ /autodpi[^ ]* ui/) return "ui"
+    if (cmd ~ /dpishield[^ ]* guard /) return "guard"
+    if (cmd ~ /dpishield[^ ]* daemon/) return "daemon"
+    if (cmd ~ /dpishield[^ ]* ui/) return "ui"
     if (cmd ~ /\/sing-box( |$)/) return "sing-box"
     if (cmd ~ /\/ciadpi( |$)/) return "ciadpi"
     return ""

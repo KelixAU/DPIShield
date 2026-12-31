@@ -6,14 +6,13 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"os"
+	"net/netip"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/Shuushi0/AutoDPI/internal/config"
 	"github.com/Shuushi0/AutoDPI/internal/ech"
-	"github.com/Shuushi0/AutoDPI/internal/fsx"
 	"github.com/Shuushi0/AutoDPI/internal/ipc"
 	"github.com/Shuushi0/AutoDPI/internal/observer"
 	"github.com/Shuushi0/AutoDPI/internal/singbox"
@@ -48,7 +47,8 @@ func (d *Daemon) newECH() *ech.Server {
 		// A connection the ECH path cannot get through goes to the engines,
 		// on the same millisecond the observer uses for its own hedge, and
 		// the site it opened is learned the usual way (onECHEvent).
-		Hedge: time.Duration(d.cfg.HedgeMS) * time.Millisecond,
+		Hedge:   time.Duration(d.cfg.HedgeMS) * time.Millisecond,
+		ECHHost: d.noteECHName,
 		// A name this network already opens is left to the ECH path: slow is
 		// not blocked, and hedging it writes a repair that never happened.
 		KnownOpen: func(host string) bool {
@@ -119,13 +119,23 @@ func (d *Daemon) echPort() int {
 // configured DoH servers, so a resolver that is down or that strips the ECH
 // key costs nothing.
 func echResolvers(own string, servers []string) []string {
+	// The user's own resolvers come first: an ECH lookup carries the name of a
+	// site he is visiting, and it belongs with the resolver he chose, under the
+	// filtering he chose, rather than with a public one that happens to be
+	// ours. Control D's public resolver is the floor: something has to answer
+	// when he has configured nothing.
 	out := make([]string, 0, len(servers)+2)
 	switch {
 	case own == "":
-		out = append(out, "https://freedns.controld.com/p2") // Control D's public resolver
+		// Nothing chosen for ECH: his own resolvers answer, and Control D's
+		// public one is the floor.
+		out = append(out, dohURLs(servers)...)
+		out = append(out, "https://freedns.controld.com/p2")
+		return out
 	case strings.HasPrefix(own, "https://"):
 		out = append(out, own)
 	default:
+		// A bare profile ID is Control D's own endpoint for that profile.
 		out = append(out, "https://dns.controld.com/"+own)
 	}
 	return append(out, dohURLs(servers)...)
@@ -208,30 +218,11 @@ func (d *Daemon) echSwitch(r ipc.Request, on bool) (any, error) {
 	return out, nil
 }
 
-// editConfig sets one key in config.json, keeping every other key, and refuses
-// a result the service could not start with.
+// editConfig sets one key in config.json, keeping every other key.
 func editConfig(path, key string, value any) error {
-	raw := map[string]json.RawMessage{}
-	if b, err := os.ReadFile(path); err == nil {
-		if _, perr := config.Parse(b); perr != nil || json.Unmarshal(b, &raw) != nil || raw == nil {
-			raw = map[string]json.RawMessage{} // a file the service ignores: start from nothing
-		}
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	b, err := json.Marshal(value)
-	if err != nil {
-		return err
-	}
-	raw[key] = b
-	data, err := json.MarshalIndent(raw, "", "  ")
-	if err != nil {
-		return err
-	}
-	if _, err := config.Parse(data); err != nil {
-		return err
-	}
-	return fsx.WriteFile(path, append(data, '\n'), 0o644)
+	return config.Edit(path, func(raw map[string]json.RawMessage, _ config.Config) {
+		config.Set(raw, key, value)
+	})
 }
 
 // isTimeout says whether a failure reads as a timeout rather than a refusal:
@@ -277,7 +268,18 @@ func (d *Daemon) openKnown(host string) bool {
 // connection to it goes straight to that engine, because an engine's rules
 // come before the ECH rule.
 func (d *Daemon) onECHEvent(ev ech.Event) {
-	if ev.Host == "" || ev.Engine == "" {
+	if ev.Host == "" {
+		return
+	}
+	if ev.Cut {
+		d.onECHCut(ev)
+		return
+	}
+	if ev.Plain {
+		d.onECHPlain(ev)
+		return
+	}
+	if ev.Engine == "" {
 		return
 	}
 	why := ev.Err
@@ -304,6 +306,43 @@ func (d *Daemon) onECHEvent(ev ech.Event) {
 		Results: map[string]string{"ech": why, ev.Engine: "ok"},
 		Took:    ev.Took,
 	})
+}
+
+// onECHPlain records that a site's key did not work, so the connection carried
+// its name in the clear. The page still opens, which is why this is a journal
+// line and not a repair: what the user loses is the reason it opens, and that
+// has to be visible somewhere he can look.
+func (d *Daemon) onECHPlain(ev ech.Event) {
+	if ev.Host == "" || !d.firstThisMinute("echplain|"+ev.Host) {
+		return
+	}
+	why := ev.Err
+	if why == "" {
+		why = "the key was refused"
+	}
+	d.note("plaintext", ev.Host, "ECH failed, opened without it: "+why)
+}
+
+// onECHCut takes a connection the site answered and then reset. Nothing was
+// replayed on the ECH path, so no engine is named and nothing is listed yet:
+// the site goes to the judge, which probes it and applies the engine that opens
+// it, exactly as it would for a connection the observer saw cut. One line a
+// minute per host is the journal's share.
+func (d *Daemon) onECHCut(ev ech.Event) {
+	if !d.sys.network().Online {
+		return
+	}
+	if d.firstThisMinute("echcut|" + ev.Host) {
+		d.logOnly("cut", ev.Host, ev.Dest+", cut after the site answered")
+	}
+	var ip netip.Addr
+	if ap, err := netip.ParseAddrPort(ev.Dest); err == nil {
+		ip = ap.Addr()
+	}
+	select {
+	case d.cands <- candidate{host: ev.Host, ip: ip}:
+	default:
+	}
 }
 
 const (

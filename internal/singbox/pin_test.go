@@ -110,7 +110,7 @@ func TestCaptureSettingsArePinned(t *testing.T) {
 	hijack := index(func(r map[string]any) bool { return r["action"] == "hijack-dns" })
 	self := index(func(r map[string]any) bool { return r["process_name"] != nil })
 	if runtime.GOOS == "windows" {
-		want("own processes rule", rules[self], map[string]any{"process_name": []any{"ciadpi.exe", "autodpi.exe"}, "outbound": "direct"})
+		want("own processes rule", rules[self], map[string]any{"process_name": []any{"ciadpi.exe", "dpishield.exe"}, "outbound": "direct"})
 	} else {
 		// One such rule, wherever it stands and whatever it names, and sing-box
 		// copies the socket table for every connection (selfProcs).

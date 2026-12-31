@@ -20,7 +20,7 @@ type Case struct {
 // (tools/singbox/main.go). Whatever a new sing-box release renames, moves or
 // stops registering shows up as one of these being refused. The tests run
 // them through `sing-box check` on the build machine, the release script
-// refuses to package when they did not run, and `autodpi selftest` runs them
+// refuses to package when they did not run, and `dpishield selftest` runs them
 // on the user's machine before an update replaces the installed version.
 func Contract(dir string) ([]Case, error) {
 	engine := func(name string, kind Kind, port int) Engine { return Engine{Name: name, Kind: kind, Port: port} }

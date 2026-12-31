@@ -45,8 +45,8 @@ var homeTraces = []trace{
 // tempTraces: what a run that was cut short left, and with everything the
 // copies of a settings file that could not be read (ui.KeepOld).
 var tempTraces = []trace{
-	{path: "T/autodpi-config-*.json"},
-	{path: "T/autodpi-lab-*"},
+	{path: "T/dpishield-config-*.json"},
+	{path: "T/dpishield-lab-*"},
 	{path: "T/" + selfcheck.Prefix + "*"},
 }
 

@@ -53,15 +53,15 @@ var longName = strings.Repeat("u", 255)
 
 // Nearly ours, and not ours.
 var nearlyInHome = []string{
-	"Library/Caches/DPIShield2/f", "Library/Caches/DPIShield.bak", "Library/Caches/MyDPIShield/f", "Library/Caches/com.autodpi/f",
+	"Library/Caches/DPIShield2/f", "Library/Caches/DPIShield.bak", "Library/Caches/MyDPIShield/f", "Library/Caches/com.dpishield/f",
 	"Library/HTTPStorages/com.kelixau.dpishield.menuba", "Library/HTTPStorages/xcom.kelixau.dpishield.menubar",
 	"Library/Preferences/com.kelixau.dpishield.menubar.plist.bak", "Library/Preferences/com.kelixau.dpishield.menubar.plist\n", "Library/Saved Application State/com.kelixau.dpishield.menubar",
-	"Library/Caches/com.kelixau.dpishield.menubar ", "DPIShield/f", "autodpi-rapor.zip", "Belgeler/Library/Caches/DPIShield/f", "Şarkılar/ığüşöç İ.txt", "a\nb/c\nd", longName,
+	"Library/Caches/com.kelixau.dpishield.menubar ", "DPIShield/f", "dpishield-rapor.zip", "Belgeler/Library/Caches/DPIShield/f", "Şarkılar/ığüşöç İ.txt", "a\nb/c\nd", longName,
 }
 
-var oursInTemp = []string{"T/autodpi-config-123.json", "T/autodpi-lab-9/bin/ciadpi", "T/autodpi-lab-ı ş\n/f", "T/config.json.broken-20261210-100000", "T/config.json.broken-20261210-100000-4182736451"}
-var nearlyInTemp = []string{"T/autodpi-config-1.json.bak", "T/Xautodpi-config-1.json", "T/autodpi-conf", "T/config.json.broken-20261210-10000", "T/config.json.broken-20261210-1000000",
-	"T/config.json.broken-2026121a-100000", "T/config.json", "C/autodpi-lab-1/f", "T/sub/autodpi-lab-1/f", "autodpi-config-1.json"}
+var oursInTemp = []string{"T/dpishield-config-123.json", "T/dpishield-lab-9/bin/ciadpi", "T/dpishield-lab-ı ş\n/f", "T/config.json.broken-20261210-100000", "T/config.json.broken-20261210-100000-4182736451"}
+var nearlyInTemp = []string{"T/dpishield-config-1.json.bak", "T/Xdpishield-config-1.json", "T/dpishield-conf", "T/config.json.broken-20261210-10000", "T/config.json.broken-20261210-1000000",
+	"T/config.json.broken-2026121a-100000", "T/config.json", "C/dpishield-lab-1/f", "T/sub/dpishield-lab-1/f", "dpishield-config-1.json"}
 
 func TestTracesOddNamesAndNearMisses(t *testing.T) {
 	root := fakeMac(t)
@@ -137,19 +137,19 @@ func TestTracesLinksAtEveryLevel(t *testing.T) {
 
 func TestTracesLinkInTemp(t *testing.T) {
 	root := fakeMac(t)
-	put(t, root, "system/autodpi-lab-1/f", "system/autodpi-config-1.json")
+	put(t, root, "system/dpishield-lab-1/f", "system/dpishield-config-1.json")
 	if err := os.MkdirAll(filepath.Join(root, "folders/ab/cd"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	_ = os.Symlink(filepath.Join(root, "system"), filepath.Join(root, "folders/ab/cd/T"))
 	removeUserTraces(true)
-	want(t, root, true, "system/autodpi-lab-1/f", "system/autodpi-config-1.json")
+	want(t, root, true, "system/dpishield-lab-1/f", "system/dpishield-config-1.json")
 	_ = os.Remove(filepath.Join(root, "folders/ab/cd/T"))
 	put(t, root, "folders/ab/cd/T/x")
-	_ = os.Symlink(filepath.Join(root, "system"), filepath.Join(root, "folders/ab/cd/T/autodpi-lab-link"))
+	_ = os.Symlink(filepath.Join(root, "system"), filepath.Join(root, "folders/ab/cd/T/dpishield-lab-link"))
 	removeUserTraces(true)
-	want(t, root, true, "system/autodpi-lab-1/f")
-	want(t, root, false, "folders/ab/cd/T/autodpi-lab-link")
+	want(t, root, true, "system/dpishield-lab-1/f")
+	want(t, root, false, "folders/ab/cd/T/dpishield-lab-link")
 }
 
 // Folders that cannot be read or written, a fifo, a socket's place, deep

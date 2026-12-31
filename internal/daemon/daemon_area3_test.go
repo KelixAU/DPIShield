@@ -196,7 +196,7 @@ func TestA3RetestDoesNotRemoveManualEntryAddedDuringPass(t *testing.T) {
 	var once sync.Once
 	a3setCheck(f, func(_, host string) verdict.Verdict {
 		// The first probe of the pass is slow; meanwhile the user runs
-		// `autodpi add roblox.la`, which upgrades the entry to a manual one.
+		// `dpishield add roblox.la`, which upgrades the entry to a manual one.
 		once.Do(func() {
 			if _, err := d.st.Add(a3net, store.Entry{Domain: "roblox.la", Source: store.SourceManual}); err != nil {
 				t.Error(err)

@@ -184,31 +184,31 @@
     "rule_set": [
       {
         "format": "source",
-        "path": "/run/autodpi/blocked-tlsrec.json",
+        "path": "/run/dpishield/blocked-tlsrec.json",
         "tag": "blocked-tlsrec",
         "type": "local"
       },
       {
         "format": "source",
-        "path": "/run/autodpi/blocked-ciadpi.json",
+        "path": "/run/dpishield/blocked-ciadpi.json",
         "tag": "blocked-ciadpi",
         "type": "local"
       },
       {
         "format": "source",
-        "path": "/run/autodpi/blocked-tlsspoof.json",
+        "path": "/run/dpishield/blocked-tlsspoof.json",
         "tag": "blocked-tlsspoof",
         "type": "local"
       },
       {
         "format": "source",
-        "path": "/run/autodpi/blocked-tlsfrag.json",
+        "path": "/run/dpishield/blocked-tlsfrag.json",
         "tag": "blocked-tlsfrag",
         "type": "local"
       },
       {
         "format": "source",
-        "path": "/run/autodpi/blocked-warp.json",
+        "path": "/run/dpishield/blocked-warp.json",
         "tag": "blocked-warp",
         "type": "local"
       }

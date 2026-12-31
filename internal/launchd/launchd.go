@@ -151,7 +151,7 @@ func Install(p paths.Set, self string) error {
 		if _, serr := os.Stat(paths.Plist); serr == nil {
 			_, _ = launchctl("bootstrap", "system", paths.Plist)
 		}
-		return fmt.Errorf(i18n.T("autodpi kurulum klasörüne kopyalanamadı: %w", "install binary: %w"), err)
+		return fmt.Errorf(i18n.T("dpishield kurulum klasörüne kopyalanamadı: %w", "install binary: %w"), err)
 	}
 	// Whoever installs by hand has decided which version runs: an update
 	// still waiting to be confirmed must not take it back later. The daemon
@@ -165,6 +165,12 @@ func Install(p paths.Set, self string) error {
 	if err := writeRoot(paths.Plist, plist, 0o644); err != nil {
 		return fmt.Errorf(i18n.T("launchd tanımı (plist) yazılamadı: %w", "write plist: %w"), err)
 	}
+
+	// An install from before the rename left a binary and a symlink under the
+	// old name. A stale `autodpi` on the PATH would run an old build, so the
+	// install takes both away; the root, the launchd label and the app's
+	// bundle id are unchanged, which is what makes the upgrade an upgrade.
+	removeOldName(OldLink, p)
 
 	// The convenience symlink: created when there is none. Whatever else sits
 	// there (a file, a link to another install such as a package manager's) is
@@ -363,4 +369,25 @@ func writeRoot(path string, b []byte, mode os.FileMode) error {
 		return err
 	}
 	return os.Chmod(path, mode)
+}
+
+// OldLink is where this program was linked before the rename.
+const OldLink = "/usr/local/bin/autodpi"
+
+// OldName is the file name it was installed under.
+const OldName = "autodpi"
+
+// removeOldName takes away the binary and the symlink an earlier install left
+// under the old name. The symlink goes only when it points at our own install
+// root: a link that belongs to a package manager or to somebody else is not
+// ours to remove. The link argument is a parameter so a test can point it at a
+// scratch directory.
+func removeOldName(link string, p paths.Set) {
+	old := filepath.Join(p.Support, OldName)
+	if dst, err := os.Readlink(link); err == nil {
+		if filepath.Clean(dst) == filepath.Clean(old) {
+			_ = os.Remove(link)
+		}
+	}
+	_ = os.Remove(old)
 }

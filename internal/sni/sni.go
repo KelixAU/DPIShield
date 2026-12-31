@@ -381,3 +381,45 @@ func (c *cursor) u16() int {
 	}
 	return int(b[0])<<8 | int(b[1])
 }
+
+// OffersECH reports whether the ClientHello at the start of b carries an
+// encrypted_client_hello extension. Such a client has put the real name inside
+// that extension and left a public name in its outer server_name: a server that
+// terminates the connection can only answer with a certificate for the public
+// name, which the client refuses, because it believes it is talking to the name
+// it encrypted. When b cannot be read as a ClientHello it answers false, the
+// case that changes nothing for the caller.
+func OffersECH(b []byte) bool {
+	if len(b) < 5 || b[0] != 0x16 || b[1] != 0x03 {
+		return false
+	}
+	body := handshakeBytes(b)
+	if len(body) < 4 || body[0] != 0x01 {
+		return false
+	}
+	hs := body[4:]
+	if n := int(body[1])<<16 | int(body[2])<<8 | int(body[3]); len(hs) > n {
+		hs = hs[:n]
+	}
+	c := cursor{b: hs}
+	c.skip(2 + 32)  // legacy_version + random
+	c.skip(c.u8())  // session_id
+	c.skip(c.u16()) // cipher_suites
+	c.skip(c.u8())  // compression_methods
+	extLen := c.u16()
+	if c.bad {
+		return false
+	}
+	ext := cursor{b: c.rest(extLen)}
+	for ext.left() >= 4 {
+		typ, l := ext.u16(), ext.u16()
+		ext.take(l)
+		if ext.bad {
+			return false
+		}
+		if typ == 0xfe0d { // encrypted_client_hello
+			return true
+		}
+	}
+	return false
+}

@@ -45,13 +45,14 @@ func TestValidateRejects(t *testing.T) {
 		"overflowing retest": func(c *Config) { c.RetestHours = 3_000_000 },
 		"huge retest":        func(c *Config) { c.RetestHours = 24*365 + 1 },
 		"huge hedge":         func(c *Config) { c.HedgeMS = 60_001 },
-		"doh hostname":       func(c *Config) { c.DoHServers = []string{"dns.google"} },
+		"doh bad hostname":   func(c *Config) { c.DoHServers = []string{"dns..google"} },
 		"doh with port":      func(c *Config) { c.DoHServers = []string{"1.1.1.1:443"} },
 		"doh bracketed v6":   func(c *Config) { c.DoHServers = []string{"[2606:4700:4700::1111]"} },
 		"doh v6 zone":        func(c *Config) { c.DoHServers = []string{"fe80::1%en0"} },
 		"doh newline":        func(c *Config) { c.DoHServers = []string{"1.1.1.1\n"} },
-		"doh with a path":    func(c *Config) { c.DoHServers = []string{"1.1.1.1/dns-query"} },
-		"blank doh":          func(c *Config) { c.DoHServers = []string{"1.1.1.1", " "} },
+		"doh ip with a path that is not the standard one": func(c *Config) { c.DoHServers = []string{"1.1.1.1/abcd"} },
+		"doh path junk": func(c *Config) { c.DoHServers = []string{"dns.example.com/a b"} },
+		"blank doh":     func(c *Config) { c.DoHServers = []string{"1.1.1.1", " "} },
 	} {
 		c := Default()
 		mut(&c)
@@ -165,5 +166,43 @@ func TestSitesToLeaveAlone(t *testing.T) {
 		if err := CheckDirectDomain(bad); err == nil {
 			t.Errorf("%q accepted", bad)
 		}
+	}
+}
+
+// A filtered resolver hands out its own endpoint, a name with a path, and that
+// is what people paste: the address, the URL or the bare name with its path.
+// All three name the same server.
+func TestResolverEndpointsAreAccepted(t *testing.T) {
+	for _, in := range []string{
+		"dns.controld.com/abcd1234test",
+		"https://dns.controld.com/abcd1234test",
+		" dns.controld.com/abcd1234test",
+		"1.1.1.1",
+		"2606:4700:4700::1111",
+	} {
+		c := Default()
+		c.DoHServers = []string{in}
+		if err := c.Validate(); err != nil {
+			t.Errorf("%q refused: %v", in, err)
+		}
+	}
+	if got := DoHServer("https://dns.controld.com/abcd1234test/"); got != "dns.controld.com/abcd1234test" {
+		t.Errorf("normalised to %q", got)
+	}
+	if got := DoHServer("https://1.1.1.1/dns-query"); got != "1.1.1.1" {
+		t.Errorf("normalised to %q", got)
+	}
+}
+
+// A resolver given by name needs the forwarder even with ECH off: sing-box
+// cannot look up the resolver it is itself.
+func TestANamedResolverNeedsTheForwarder(t *testing.T) {
+	c := Default()
+	if c.DoHNeedsProxy() {
+		t.Fatal("the default addresses need no forwarder")
+	}
+	c.DoHServers = []string{"1.1.1.1", "dns.controld.com/abc"}
+	if !c.DoHNeedsProxy() {
+		t.Fatal("a named resolver was not seen")
 	}
 }

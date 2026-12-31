@@ -136,7 +136,7 @@
     "rule_set": [
       {
         "format": "source",
-        "path": "/run/autodpi/blocked-ciadpi.json",
+        "path": "/run/dpishield/blocked-ciadpi.json",
         "tag": "blocked-ciadpi",
         "type": "local"
       }

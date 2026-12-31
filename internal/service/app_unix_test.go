@@ -35,7 +35,7 @@ func appFixture(t *testing.T) (self string, calls *[]string) {
 		}
 		return nil
 	}
-	return filepath.Join(root, "release", "autodpi"), calls
+	return filepath.Join(root, "release", "dpishield"), calls
 }
 
 func writeApp(t *testing.T, dir, content string) {

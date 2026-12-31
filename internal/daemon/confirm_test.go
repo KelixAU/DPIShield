@@ -31,7 +31,7 @@ func pendingRig(t *testing.T) (*Daemon, *fakeSys) {
 
 	d, f := rig(t, Options{Supervised: true})
 	d.stop = func() {}
-	d.p.Installed = filepath.Join(d.p.Support, "autodpi")
+	d.p.Installed = filepath.Join(d.p.Support, "dpishield")
 	mustWrite(t, d.p.Installed, "new")
 	mustWrite(t, previous(d), "old")
 	d.upd = newUpdater(d)
@@ -41,7 +41,7 @@ func pendingRig(t *testing.T) (*Daemon, *fakeSys) {
 }
 
 // previous is where an update keeps the program it replaced.
-func previous(d *Daemon) string { return filepath.Join(d.p.Support, ".autodpi.old") }
+func previous(d *Daemon) string { return filepath.Join(d.p.Support, ".dpishield.old") }
 
 func mustWrite(t *testing.T, path, text string) {
 	t.Helper()
@@ -280,7 +280,7 @@ func stagedBinary(t *testing.T, d *Daemon, script string) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	mustWrite(t, filepath.Join(dir, "autodpi"), "#!/bin/sh\n"+script+"\n")
+	mustWrite(t, filepath.Join(dir, "dpishield"), "#!/bin/sh\n"+script+"\n")
 	d.upd.mu.Lock()
 	d.upd.staged, d.upd.phase = &update.Staged{Version: "99.0.0", Dir: dir}, phaseReady
 	d.upd.st.Latest = &update.Release{Version: "99.0.0"}
@@ -288,7 +288,7 @@ func stagedBinary(t *testing.T, d *Daemon, script string) {
 }
 
 const goodBinary = `case "$1" in
-version) echo "autodpi 99.0.0 (test)" ;;
+version) echo "dpishield 99.0.0 (test)" ;;
 selftest) echo "self test passed" ;;
 esac`
 
@@ -316,7 +316,7 @@ func wanted(d *Daemon) bool {
 func TestAVersionThatFailsItsSelfTestIsNotDownloadedAgain(t *testing.T) {
 	d := installRig(t)
 	stagedBinary(t, d, `case "$1" in
-version) echo "autodpi 99.0.0 (test)" ;;
+version) echo "dpishield 99.0.0 (test)" ;;
 *) echo "error: sing-box refuses the configuration for the usual capture" >&2; exit 3 ;;
 esac`)
 	err := d.upd.install(context.Background())
@@ -344,7 +344,7 @@ esac`)
 func TestASelfTestThatCouldNotRunIsTriedAgainWithTheSameDownload(t *testing.T) {
 	d := installRig(t)
 	stagedBinary(t, d, `case "$1" in
-version) echo "autodpi 99.0.0 (test)" ;;
+version) echo "dpishield 99.0.0 (test)" ;;
 *) echo "error: extract sing-box: no space left on device" >&2; exit 1 ;;
 esac`)
 	for try := 1; try < update.MaxTries; try++ {
@@ -436,7 +436,7 @@ func TestAnOldUnconfirmedUpdateGivesWay(t *testing.T) {
 func TestAnInstallThatFailsToSwapKeepsEverything(t *testing.T) {
 	d, _ := pendingRig(t)
 	stagedBinary(t, d, goodBinary)
-	d.p.Installed = filepath.Join(d.p.Support, "missing-dir", "autodpi") // nothing to move aside
+	d.p.Installed = filepath.Join(d.p.Support, "missing-dir", "dpishield") // nothing to move aside
 	err := d.upd.install(context.Background())
 	if err == nil || errors.Is(err, update.ErrSelfTest) {
 		t.Fatalf("install: %v", err)
@@ -507,7 +507,7 @@ func TestConfirmationWaitsForARunningInstall(t *testing.T) {
 func TestAStopDuringTheSelfTestIsNotAFailedInstall(t *testing.T) {
 	d := installRig(t)
 	stagedBinary(t, d, `case "$1" in
-version) echo "autodpi 99.0.0 (test)" ;;
+version) echo "dpishield 99.0.0 (test)" ;;
 selftest) sleep 30 ;;
 esac`)
 	ctx, cancel := context.WithCancel(context.Background())

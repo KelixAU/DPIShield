@@ -5,7 +5,7 @@ package paths
 const (
 	Label = "com.kelixau.dpishield.daemon"
 	Plist = "/Library/LaunchDaemons/" + Label + ".plist"
-	Link  = "/usr/local/bin/autodpi"
+	Link  = "/usr/local/bin/dpishield"
 )
 
 const exeSuffix = ""

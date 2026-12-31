@@ -2,6 +2,7 @@ package netx
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/base64"
 	"errors"
@@ -45,11 +46,30 @@ type DoH struct {
 	// learned on it stayed with the router instead of the provider.
 	Trace []string
 
+	// Resolve looks a DoH server's name up when it is given by name rather
+	// than by address (a filtered resolver's own endpoint). It has to answer
+	// without the capture: the daemon gives it a client that dials the
+	// physical interface, or the lookup would go into our own TUN and back
+	// into this very resolver.
+	Resolve func(ctx context.Context, name string) ([]netip.Addr, error)
+
 	mu     sync.Mutex
+	addrs  map[string]resolved   // server name -> addresses and when they were asked for
 	last   int                   // index into Bases of the server that answered last
 	conns  map[*dohConn]struct{} // every connection the transport has open
 	resets int                   // counts Reset: a connection begun before one is not used after it
 }
+
+// resolved is one DoH server's name as it was last looked up.
+type resolved struct {
+	addrs []netip.Addr
+	at    time.Time
+}
+
+// addrTTL is how long a server's name is trusted. Long enough that the lookup
+// is not repeated for every connection, short enough that a resolver moving
+// address is followed the same day.
+const addrTTL = 10 * time.Minute
 
 // dohConn is a connection of the DoH transport that Reset can close.
 type dohConn struct {
@@ -73,9 +93,23 @@ func NewDoH(d *Dialer) *DoH { return NewDoHServers(d, DefaultDoHServers) }
 // NewDoHServers returns a client over the given resolver hosts or IPs
 // (blanks and duplicates dropped; none given means the defaults).
 func NewDoHServers(d *Dialer, servers []string) *DoH {
-	doh := &DoH{conns: map[*dohConn]struct{}{}}
+	doh := &DoH{conns: map[*dohConn]struct{}{}, addrs: map[string]resolved{}}
 	tr := &http.Transport{
 		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			host, port, err := net.SplitHostPort(addr)
+			if err != nil {
+				return nil, err
+			}
+			if _, perr := netip.ParseAddr(host); perr != nil && doh.Resolve != nil && host != "localhost" {
+				// A server given by name: the socket goes to its address, the
+				// name stays in the URL, so TLS and the Host header still
+				// carry it.
+				ips, rerr := doh.addresses(ctx, host)
+				if rerr != nil {
+					return nil, rerr
+				}
+				addr = net.JoinHostPort(ips[0].String(), port)
+			}
 			doh.mu.Lock()
 			began := doh.resets
 			doh.mu.Unlock()
@@ -103,8 +137,11 @@ func NewDoHServers(d *Dialer, servers []string) *DoH {
 		ResponseHeaderTimeout: 15 * time.Second,
 		MaxIdleConns:          4,
 		// Longer than the daemon's 30s health period, so a check reuses the
-		// HTTP/2 connection instead of a new TLS handshake each time.
-		IdleConnTimeout: 90 * time.Second,
+		// HTTP/2 connection instead of a new TLS handshake each time. Long
+		// enough that a quiet spell does not cost the next lookup a handshake:
+		// a browser that has been idle for two minutes is the ordinary case,
+		// and the setup is two or three round trips to the resolver.
+		IdleConnTimeout: 10 * time.Minute,
 		// A connection whose far end went away without a word (the link
 		// dropped, the machine slept, a NAT forgot it) looks alive until
 		// something is written to it, and HTTP/2 then waits on it instead of
@@ -120,7 +157,7 @@ func NewDoHServers(d *Dialer, servers []string) *DoH {
 	}
 	var bases []string
 	for _, s := range CleanServers(servers) {
-		bases = append(bases, "https://"+HostForURL(s))
+		bases = append(bases, BaseURL(s))
 	}
 	// A resolver answers itself. Followed, a redirect could take the question,
 	// which holds the site's name, to plain HTTP.
@@ -130,6 +167,41 @@ func NewDoHServers(d *Dialer, servers []string) *DoH {
 		doh.Trace = append(doh.Trace, "https://"+HostForURL(s))
 	}
 	return doh
+}
+
+// KeepWarm keeps one connection to the resolvers open, asking a cheap name now
+// and then so it is never the first lookup of a quiet spell that pays for the
+// TCP connect and the TLS handshake. Measured on a line whose resolver answers
+// in 13 ms but whose DoH endpoint is two round trips away: a cold lookup cost
+// 200 to 400 ms, the same lookup on a warm connection 3 to 4 ms.
+//
+// The name asked is one a resolver answers from its own cache in a millisecond
+// and one that says nothing about where the user goes. Errors are ignored: a
+// resolver that is down is the caller's problem to see, not this loop's to
+// report, and the next lookup opens a new connection anyway.
+func (d *DoH) KeepWarm(ctx context.Context, every time.Duration, name string) {
+	if d == nil || d.Client == nil || every <= 0 {
+		return
+	}
+	if name == "" {
+		name = "example.com"
+	}
+	ask := func() {
+		actx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		_, _ = d.LookupIPv4(actx, name)
+	}
+	ask()
+	t := time.NewTicker(every)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			ask()
+		}
+	}
 }
 
 // Reset closes the connections, so the next query opens a new one. For the
@@ -456,4 +528,113 @@ func (d *DoH) publicIPOne(ctx context.Context, base string) (netip.Addr, error) 
 		}
 	}
 	return netip.Addr{}, answered{errors.New("trace: no ip field")}
+}
+
+// RawQuery sends one DNS message exactly as a client sent it, POSTed as
+// application/dns-message, and returns the answer as it came back. Nothing is
+// rewritten or re-packed, so EDNS, DNSSEC, IPv6 and record types this package
+// does not parse all survive the trip.
+//
+// The failover is the same as a lookup's: a server that answers ends it, a name
+// that does not exist is an answer like any other, and a server that fails is
+// followed by the next. Only when no server answered at all is there an error,
+// and then there is no answer to give back.
+func (d *DoH) RawQuery(ctx context.Context, msg []byte, wait time.Duration) ([]byte, error) {
+	if len(msg) < 12 {
+		return nil, errors.New("doh: not a DNS message")
+	}
+	var out []byte
+	err := d.each(ctx, wait, func(ctx context.Context, base string) error {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/dns-query", bytes.NewReader(msg))
+		if err != nil {
+			return err
+		}
+		req.Header.Set("Content-Type", "application/dns-message")
+		req.Header.Set("Accept", "application/dns-message")
+		resp, err := d.Client.Do(req)
+		if err != nil {
+			return err
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			return answered{fmt.Errorf("doh: HTTP %d", resp.StatusCode)}
+		}
+		b, err := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+		if err != nil {
+			return err
+		}
+		if len(b) < 12 {
+			return fmt.Errorf("doh: the reply is not a DNS answer")
+		}
+		// The result code is in the low four bits of the third byte. A name
+		// that does not exist is the answer; a server failure is not, and
+		// another resolver may do better.
+		switch dnsmessage.RCode(b[3] & 0x0f) {
+		case dnsmessage.RCodeNameError:
+			out = b
+			return nil
+		case dnsmessage.RCodeSuccess:
+			out = b
+			return nil
+		default:
+			return answered{fmt.Errorf("doh: rcode %d", b[3]&0x0f)}
+		}
+	})
+	if out != nil {
+		return out, nil
+	}
+	return nil, err
+}
+
+// addresses is a DoH server's name as addresses, asked for at most once per
+// addrTTL and remembered while it answers. The lookup goes through Resolve, and
+// through the system's own resolver only when none was given.
+func (d *DoH) addresses(ctx context.Context, name string) ([]netip.Addr, error) {
+	d.mu.Lock()
+	if r, ok := d.addrs[name]; ok && time.Since(r.at) < addrTTL && len(r.addrs) > 0 {
+		addrs := r.addrs
+		d.mu.Unlock()
+		return addrs, nil
+	}
+	d.mu.Unlock()
+
+	var addrs []netip.Addr
+	var err error
+	if d.Resolve != nil {
+		addrs, err = d.Resolve(ctx, name)
+	} else {
+		addrs, err = net.DefaultResolver.LookupNetIP(ctx, "ip", name)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("doh: %s: %w", name, err)
+	}
+	addrs = slices.DeleteFunc(addrs, func(a netip.Addr) bool { return !a.IsValid() })
+	if len(addrs) == 0 {
+		return nil, fmt.Errorf("doh: %s: no address", name)
+	}
+	d.mu.Lock()
+	if d.addrs == nil {
+		d.addrs = map[string]resolved{}
+	}
+	d.addrs[name] = resolved{addrs: addrs, at: time.Now()}
+	d.mu.Unlock()
+	return addrs, nil
+}
+
+// BaseURL is one resolver entry as the URL queries go to: https, the host, and
+// the path when the entry carries one (a filtered resolver's own endpoint).
+// The scheme and a trailing /dns-query are dropped, since the caller adds the
+// latter itself.
+func BaseURL(entry string) string {
+	s := strings.TrimSpace(entry)
+	s = strings.TrimPrefix(s, "https://")
+	s = strings.TrimPrefix(s, "http://")
+	s = strings.TrimSuffix(s, "/")
+	s = strings.TrimSuffix(s, "/dns-query")
+	host, path, hasPath := strings.Cut(s, "/")
+	b := "https://" + HostForURL(host)
+	if hasPath && path != "" {
+		b += "/" + path
+	}
+	return b
 }

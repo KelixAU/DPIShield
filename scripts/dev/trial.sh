@@ -3,13 +3,13 @@
 # foreground for N seconds, then it shuts itself down and the network is back to
 # normal. Nothing is installed. Needs sudo and no VPN (WARP) connected.
 #
-#   scripts/dev/trial.sh [dist/autodpi] [3m]
+#   scripts/dev/trial.sh [dist/dpishield] [3m]
 #
 # From a second terminal while it runs:
-#   dist/autodpi status | list | log | test discord.com --all
+#   dist/dpishield status | list | log | test discord.com --all
 set -u
 cd "$(dirname "$0")/../.."
-BIN=${1:-dist/autodpi}
+BIN=${1:-dist/dpishield}
 DUR=${2:-3m}
 
 [ -x "$BIN" ] || { echo "$BIN missing; run scripts/build.sh first" >&2; exit 1; }

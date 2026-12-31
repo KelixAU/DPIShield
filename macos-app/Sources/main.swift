@@ -101,7 +101,7 @@ do {
     }
 }
 
-// Stop cleanly on SIGTERM/SIGINT so the child `autodpi ui` goes away too.
+// Stop cleanly on SIGTERM/SIGINT so the child `dpishield ui` goes away too.
 signal(SIGTERM, SIG_IGN)
 signal(SIGINT, SIG_IGN)
 let termSource = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)

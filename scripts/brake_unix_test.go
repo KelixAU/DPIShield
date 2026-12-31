@@ -52,7 +52,7 @@ esac`)
 	// waits after it was told to go it gives the resolver back itself, removes
 	// its record and ends.
 	stub("pgrep", `[ "$1" = -x ] && [ -e "$D/alive" ] && echo 999999; true`)
-	stub("ps", `echo "/x/autodpi daemon --log-file y"`)
+	stub("ps", `echo "/x/dpishield daemon --log-file y"`)
 	stub("sleep", `[ -e "$D/alive" ] || exit 0
 echo . >> "$D/alive"
 if [ "$(wc -l < "$D/alive")" -ge 2 ]; then printf 9.9.9.9 > "$D/dns"; rm -f "$D/support/dns-saved.json" "$D/support/dns-saved.json.bak" "$D/alive"; fi`)

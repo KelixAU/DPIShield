@@ -40,7 +40,7 @@ enum MenuBarIcon {
     /// The Split shield the bundle carries, one drawing per state, when it is
     /// there. Without it the Apple symbols below are used, so a build without
     /// the images still shows something.
-    private static func plainAsset(_ state: AppState) -> String {
+    static func assetName(for state: AppState) -> String {
         switch state {
         case .active: return "mb-active"
         case .starting: return "mb-starting"
@@ -53,7 +53,7 @@ enum MenuBarIcon {
     }
 
     private static func renderPlain(_ state: AppState) -> NSImage {
-        if let glyph = NSImage(named: plainAsset(state)) {
+        if let glyph = NSImage(named: assetName(for: state)) {
             let img = NSImage(size: size, flipped: false) { rect in
                 let s = glyph.size
                 glyph.draw(in: NSRect(x: (rect.width - s.width) / 2, y: (rect.height - s.height) / 2, width: s.width, height: s.height))

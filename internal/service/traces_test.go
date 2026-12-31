@@ -34,12 +34,12 @@ func want(t *testing.T, root string, there bool, names ...string) {
 func TestRemoveTraces(t *testing.T) {
 	home := t.TempDir()
 	put(t, home, "cache/DPIShield/web/data", "cache/DPIShield/tray.json", "cache/Other/data",
-		"tmp/autodpi-setup-1.txt", "tmp/autodpi-setup-2.txt", "tmp/someone-else.txt",
+		"tmp/dpishield-setup-1.txt", "tmp/dpishield-setup-2.txt", "tmp/someone-else.txt",
 		"tmp/config.json.broken-20261210-100000", "tmp/config.json.broken-mine",
 		"cache/empty/ours/f", "cache/shared/ours/f", "cache/shared/theirs/f")
 	left := removeTraces(home, []trace{
 		{path: "cache/DPIShield", lock: "web/lockfile"},
-		{path: "tmp/autodpi-setup-*.txt"}, {path: "tmp/" + brokenConfigs},
+		{path: "tmp/dpishield-setup-*.txt"}, {path: "tmp/" + brokenConfigs},
 		{path: "cache/empty/ours"}, {path: "cache/empty", onlyEmpty: true},
 		{path: "cache/shared/ours"}, {path: "cache/shared", onlyEmpty: true},
 		{path: "nothing/here"},
@@ -47,7 +47,7 @@ func TestRemoveTraces(t *testing.T) {
 	if len(left) != 0 {
 		t.Errorf("left: %v", left)
 	}
-	want(t, home, false, "cache/DPIShield", "tmp/autodpi-setup-1.txt", "tmp/autodpi-setup-2.txt", "tmp/config.json.broken-20261210-100000", "cache/empty", "cache/shared/ours")
+	want(t, home, false, "cache/DPIShield", "tmp/dpishield-setup-1.txt", "tmp/dpishield-setup-2.txt", "tmp/config.json.broken-20261210-100000", "cache/empty", "cache/shared/ours")
 	want(t, home, true, "cache/Other/data", "tmp/someone-else.txt", "tmp/config.json.broken-mine", "cache/shared/theirs/f")
 	if left := removeTraces(filepath.Join(home, "no-such-user"), []trace{{path: "a"}}); len(left) != 0 {
 		t.Errorf("a home that is not there: %v", left)
@@ -75,14 +75,14 @@ func TestRemoveTracesLeavesALockedFolder(t *testing.T) {
 // Whoever started the removal still reads its output.
 func TestRemoveTracesKeepsTheRunningOutput(t *testing.T) {
 	home := t.TempDir()
-	put(t, home, "tmp/autodpi-setup-1.txt", "tmp/autodpi-setup-2.txt")
-	OutFile = filepath.Join(home, "tmp", "autodpi-setup-2.txt")
+	put(t, home, "tmp/dpishield-setup-1.txt", "tmp/dpishield-setup-2.txt")
+	OutFile = filepath.Join(home, "tmp", "dpishield-setup-2.txt")
 	defer func() { OutFile = "" }()
-	if left := removeTraces(home, []trace{{path: "tmp/autodpi-setup-*.txt"}}); len(left) != 0 {
+	if left := removeTraces(home, []trace{{path: "tmp/dpishield-setup-*.txt"}}); len(left) != 0 {
 		t.Errorf("left: %v", left)
 	}
-	want(t, home, false, "tmp/autodpi-setup-1.txt")
-	want(t, home, true, "tmp/autodpi-setup-2.txt")
+	want(t, home, false, "tmp/dpishield-setup-1.txt")
+	want(t, home, true, "tmp/dpishield-setup-2.txt")
 }
 
 // The removal runs as administrator in folders a user controls: a link put

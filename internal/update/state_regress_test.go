@@ -90,7 +90,7 @@ func TestASwapWhoseRestoreFailsLeavesNoProgram(t *testing.T) {
 	if r.installed() != "A" {
 		t.Errorf("after a failed swap the install path holds %s; the service cannot start again (no Resume can run to repair it)", r.installed())
 	}
-	// The daemon (A, still running from .autodpi.old) tries again an hour later
+	// The daemon (A, still running from .dpishield.old) tries again an hour later
 	// (Tries < MaxTries) with the same download.
 	err = Swap(r.p, st, "A", &s)
 	t.Logf("retry: %v; install path: %s; .old: %s", err, r.installed(), r.kept())

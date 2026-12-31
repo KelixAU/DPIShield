@@ -116,7 +116,7 @@ func TestTheBinaryLinksTheListedModules(t *testing.T) {
 }
 
 // The contract with our own sing-box build: every configuration Contract
-// names is accepted. This is what `autodpi selftest` runs on a user's machine.
+// names is accepted. This is what `dpishield selftest` runs on a user's machine.
 func TestContractIsAccepted(t *testing.T) {
 	bin := singBoxBin(t)
 	dir := t.TempDir()

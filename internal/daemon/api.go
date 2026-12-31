@@ -29,7 +29,7 @@ type JournalEntry struct {
 
 const journalMax = 300
 
-// The journal (what `autodpi log` and the apps show) holds only repaired
+// The journal (what `dpishield log` and the apps show) holds only repaired
 // connections, changes of the blocked list and the service's own events
 // (state, network, capture, DNS, pause and resume, maintenance). Everything
 // else is logOnly; connections that simply work are not recorded anywhere.

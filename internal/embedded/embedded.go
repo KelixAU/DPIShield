@@ -1,5 +1,5 @@
 // Package embedded carries the helper binaries (sing-box, ciadpi) inside the
-// autodpi executable and puts them where they can be executed.
+// dpishield executable and puts them where they can be executed.
 package embedded
 
 import (
@@ -78,7 +78,7 @@ func UserDir(dir string) string {
 	if c, err := os.UserCacheDir(); err == nil {
 		return filepath.Join(c, "DPIShield", "bin")
 	}
-	return filepath.Join(os.TempDir(), "autodpi-bin")
+	return filepath.Join(os.TempDir(), "dpishield-bin")
 }
 
 // ToolDir is where a tool run from the command line (doctor, lab) extracts

@@ -99,7 +99,7 @@ func TestPickTakesTheNewestCompleteRelease(t *testing.T) {
 		rel("v0.2.1", false, p+"0.2.1.zip", "SHA256SUMS"),                                       // unsigned
 		rel("v0.2.0", false, full("0.2.0")...),                                                  // the one
 		rel("v0.1.5", false, full("0.1.5")...),                                                  // older
-		rel("v0.4.0", false, "autodpi-windows-amd64-0.4.0.zip", "SHA256SUMS", "SHA256SUMS.sig"), // other platform
+		rel("v0.4.0", false, "dpishield-windows-amd64-0.4.0.zip", "SHA256SUMS", "SHA256SUMS.sig"), // other platform
 	}
 	got := pick(list, "0.1.0", p)
 	if got == nil || got.Version != "0.2.0" || got.Archive.Name != p+"0.2.0.zip" {
@@ -189,16 +189,16 @@ func TestFetchVerifiesAndUnpacks(t *testing.T) {
 	key := withKey(t)
 	archive := makeZip(t,
 		zipFile{"dpishield-macos-arm64-0.2.0/", "", os.ModeDir | 0o755},
-		zipFile{"dpishield-macos-arm64-0.2.0/autodpi", "bin", 0o755},
+		zipFile{"dpishield-macos-arm64-0.2.0/dpishield", "bin", 0o755},
 		zipFile{"dpishield-macos-arm64-0.2.0/DPIShield.app/Contents/Info.plist", "plist", 0o644})
 	srv, r := serve(t, archive, key, false)
 	st, err := Fetch(context.Background(), srv.Client(), r, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
-	fi, err := os.Stat(filepath.Join(st.Dir, "autodpi"))
+	fi, err := os.Stat(filepath.Join(st.Dir, "dpishield"))
 	if err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm()&0o100 == 0) {
-		t.Fatalf("autodpi not unpacked as an executable: %v %v", fi, err)
+		t.Fatalf("dpishield not unpacked as an executable: %v %v", fi, err)
 	}
 	if b, _ := os.ReadFile(filepath.Join(st.Dir, "DPIShield.app", "Contents", "Info.plist")); string(b) != "plist" {
 		t.Fatal("the app bundle was not unpacked")
@@ -207,7 +207,7 @@ func TestFetchVerifiesAndUnpacks(t *testing.T) {
 
 func TestFetchRefusesAChangedArchive(t *testing.T) {
 	key := withKey(t)
-	archive := makeZip(t, zipFile{"dpishield-macos-arm64-0.2.0/autodpi", "bin", 0o755})
+	archive := makeZip(t, zipFile{"dpishield-macos-arm64-0.2.0/dpishield", "bin", 0o755})
 	srv, r := serve(t, archive, key, true)
 	if _, err := Fetch(context.Background(), srv.Client(), r, t.TempDir()); err == nil || !strings.Contains(err.Error(), "SHA-256") {
 		t.Fatalf("err = %v, want a hash mismatch", err)
@@ -217,7 +217,7 @@ func TestFetchRefusesAChangedArchive(t *testing.T) {
 func TestFetchRefusesAnotherKey(t *testing.T) {
 	withKey(t)
 	_, other, _ := ed25519.GenerateKey(rand.Reader)
-	archive := makeZip(t, zipFile{"dpishield-macos-arm64-0.2.0/autodpi", "bin", 0o755})
+	archive := makeZip(t, zipFile{"dpishield-macos-arm64-0.2.0/dpishield", "bin", 0o755})
 	srv, r := serve(t, archive, other, false)
 	if _, err := Fetch(context.Background(), srv.Client(), r, t.TempDir()); err == nil || !strings.Contains(err.Error(), "signature") {
 		t.Fatalf("err = %v, want a signature error", err)
@@ -274,7 +274,7 @@ func fakeInstall(t *testing.T, version string) (paths.Set, Staged) {
 		t.Skip("the fake binary is a shell script")
 	}
 	root := t.TempDir()
-	p := paths.Set{Support: root, Installed: filepath.Join(root, "autodpi")}
+	p := paths.Set{Support: root, Installed: filepath.Join(root, "dpishield")}
 	os.WriteFile(p.Installed, []byte("old"), 0o755)
 	old := AppPath
 	AppPath = filepath.Join(root, "Applications", "DPIShield.app")
@@ -284,7 +284,7 @@ func fakeInstall(t *testing.T, version string) (paths.Set, Staged) {
 
 	stage := filepath.Join(root, "update", "stage")
 	os.MkdirAll(filepath.Join(stage, "DPIShield.app", "Contents"), 0o755)
-	os.WriteFile(filepath.Join(stage, "autodpi"), []byte("#!/bin/sh\necho 'autodpi "+version+" (test)'\n"), 0o755)
+	os.WriteFile(filepath.Join(stage, "dpishield"), []byte("#!/bin/sh\necho 'dpishield "+version+" (test)'\n"), 0o755)
 	os.WriteFile(filepath.Join(stage, "DPIShield.app", "Contents", "v"), []byte("new"), 0o644)
 	return p, Staged{Version: "0.2.0", Dir: stage}
 }
@@ -371,9 +371,9 @@ func TestStateRoundTrip(t *testing.T) {
 // installed, and the caller can tell that trying again is pointless.
 func TestApplyRefusesAVersionThatFailsItsSelfTest(t *testing.T) {
 	p, st := fakeInstall(t, "0.2.0")
-	os.WriteFile(filepath.Join(st.Dir, "autodpi"), []byte(`#!/bin/sh
+	os.WriteFile(filepath.Join(st.Dir, "dpishield"), []byte(`#!/bin/sh
 case "$1" in
-version) echo 'autodpi 0.2.0 (test)' ;;
+version) echo 'dpishield 0.2.0 (test)' ;;
 selftest) echo 'ok  sing-box version 1.14.4'; echo 'error: sing-box refuses the configuration for the usual capture: unknown inbound type: tun' >&2; exit 3 ;;
 esac
 `), 0o755)
@@ -402,9 +402,9 @@ func TestApplyCallsAWrongVersionASelfTestFailure(t *testing.T) {
 // antivirus scan would bar a good version for good.
 func TestASelfTestThatCouldNotRunIsNoVerdict(t *testing.T) {
 	p, st := fakeInstall(t, "0.2.0")
-	os.WriteFile(filepath.Join(st.Dir, "autodpi"), []byte(`#!/bin/sh
+	os.WriteFile(filepath.Join(st.Dir, "dpishield"), []byte(`#!/bin/sh
 case "$1" in
-version) echo 'autodpi 0.2.0 (test)' ;;
+version) echo 'dpishield 0.2.0 (test)' ;;
 selftest) echo 'error: extract sing-box: no space left on device' >&2; exit 1 ;;
 esac
 `), 0o755)
@@ -544,7 +544,7 @@ func TestASignatureFileThatStallsEndsTheDownload(t *testing.T) {
 	old := stallMax
 	stallMax = 200 * time.Millisecond
 	t.Cleanup(func() { stallMax = old })
-	srv, r := serve(t, makeZip(t, zipFile{"dpishield-macos-arm64-0.2.0/autodpi", "bin", 0o755}), key, false)
+	srv, r := serve(t, makeZip(t, zipFile{"dpishield-macos-arm64-0.2.0/dpishield", "bin", 0o755}), key, false)
 	stuck := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		w.Header().Set("Content-Length", "100")
 		w.Write([]byte("half"))

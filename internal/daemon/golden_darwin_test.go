@@ -37,7 +37,7 @@ func TestTheDaemonWritesThePinnedConfiguration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got = append(bytes.ReplaceAll(got, []byte(d.p.Run), []byte("/run/autodpi")), '\n')
+	got = append(bytes.ReplaceAll(got, []byte(d.p.Run), []byte("/run/dpishield")), '\n')
 	want, err := os.ReadFile(filepath.Join("..", "singbox", "testdata", "macos-default.json"))
 	if err != nil {
 		t.Fatal(err)

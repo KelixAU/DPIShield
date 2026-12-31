@@ -44,7 +44,7 @@ func TestTwoFailedRenamesNeverLoseTheProgram(t *testing.T) {
 	t.Cleanup(func() { inPlace = oldIn })
 	st := r.stageVersion(t, "B")
 	held := true
-	failRenames(t, func() bool { return held }, ".autodpi.new -> autodpi", ".autodpi.old -> autodpi")
+	failRenames(t, func() bool { return held }, ".dpishield.new -> dpishield", ".dpishield.old -> dpishield")
 
 	s := State{}
 	err := Swap(r.p, st, "A", &s)
@@ -141,7 +141,7 @@ func TestFailedRollbackLeavesAProgram(t *testing.T) {
 		t.Fatal(err)
 	}
 	held := true
-	failRenames(t, func() bool { return held }, ".autodpi.old -> autodpi", ".autodpi.failed")
+	failRenames(t, func() bool { return held }, ".dpishield.old -> dpishield", ".dpishield.failed")
 	err := Rollback(r.p, &s, "test")
 	if err == nil {
 		t.Fatal("Rollback reported success")

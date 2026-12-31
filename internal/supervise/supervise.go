@@ -34,7 +34,7 @@ type Spec struct {
 	Path string
 	Args []string
 	User *Credential // nil keeps the caller's identity
-	Self string      // path of the autodpi binary that provides the guard
+	Self string      // path of the dpishield binary that provides the guard
 	Env  []string    // extra KEY=VALUE entries for the child, on top of the daemon's environment
 	Log  *slog.Logger
 	// HardKill is for processes that ignore SIGTERM (ciadpi does): the guard

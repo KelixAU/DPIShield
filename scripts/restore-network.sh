@@ -1,13 +1,13 @@
 #!/bin/bash
-# Emergency brake: stop everything autodpi started and show where traffic
+# Emergency brake: stop everything dpishield started and show where traffic
 # routes afterwards. Safe to run any time; touches only our own processes.
 set -u
 SUPPORT="/Library/Application Support/DPIShield"
 
-# Texts come in pairs, t 'Türkçe' 'English', in the language autodpi uses
+# Texts come in pairs, t 'Türkçe' 'English', in the language dpishield uses
 # (AUTODPI_LANG, the settings, the system's); without the installed binary
 # AUTODPI_LANG or the locale decides.
-LNG=$("$SUPPORT/autodpi" lang 2>/dev/null)
+LNG=$("$SUPPORT/dpishield" lang 2>/dev/null)
 if [ -z "$LNG" ]; then
   case "${AUTODPI_LANG:-${LC_ALL:-${LANG:-}}}" in tr*|TR*) LNG=tr ;; *) LNG=en ;; esac
 fi
@@ -16,8 +16,8 @@ t() { if [ "$LNG" = tr ]; then printf '%s\n' "$1"; else printf '%s\n' "$2"; fi; 
 # The daemon's process ids: the installed copy or a trial, not the shell that
 # started one.
 daemons() {
-  for p in $(pgrep -x autodpi); do
-    case "$(ps -o command= -p "$p" 2>/dev/null)" in *"autodpi daemon"*) echo "$p" ;; esac
+  for p in $(pgrep -x dpishield); do
+    case "$(ps -o command= -p "$p" 2>/dev/null)" in *"dpishield daemon"*) echo "$p" ;; esac
   done
 }
 sudo launchctl bootout system/com.kelixau.dpishield.daemon 2>/dev/null
@@ -31,7 +31,7 @@ for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
 done
 pids=$(daemons)
 [ -z "$pids" ] || { sudo kill -9 $pids 2>/dev/null; sleep 1; }
-sudo pkill -f "autodpi guard" 2>/dev/null
+sudo pkill -f "dpishield guard" 2>/dev/null
 sudo pkill -9 -f "$SUPPORT/bin/" 2>/dev/null
 
 # A daemon that died holding the system resolver left the original here (as
@@ -110,7 +110,7 @@ fi
 # What the brake stops: the daemon, its guard, the helpers. The menu bar app
 # and a settings page may stay; they do not touch the network.
 t "kalan süreçler (boş olmalı):" "remaining processes (should be empty):"
-pgrep -fl "autodpi (daemon|guard)|$SUPPORT/bin/" || true
+pgrep -fl "dpishield (daemon|guard)|$SUPPORT/bin/" || true
 t "1.1.1.1 şu arayüzden çıkıyor:" "1.1.1.1 leaves through:"
 route -n get 1.1.1.1 2>/dev/null | grep interface || t "  (bağlantı yok)" "  (no connection)"
 # Said last: it is what the app shows when the brake did not finish.

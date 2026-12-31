@@ -38,7 +38,12 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"syscall"
 	"time"
+
+	"github.com/Shuushi0/AutoDPI/internal/sni"
+	"github.com/Shuushi0/AutoDPI/internal/socks"
 )
 
 // Options configures the engine.
@@ -56,6 +61,11 @@ type Options struct {
 	// answer before an engine is tried alongside it. Zero uses the same
 	// millisecond the observer uses (config hedge_ms).
 	Hedge time.Duration
+	// ECHHost is told the name of every site the engine found an ECH key for.
+	// The daemon keeps those names and refuses HTTP/3 for them: over QUIC the
+	// name travels in the clear, and a connection that skips the engine would
+	// give away the one thing this project promises. Nil says nothing.
+	ECHHost func(host string)
 	// KnownOpen says whether this network already opens a name. Such a host
 	// is given its time rather than hedged: a slow answer from a site that
 	// works is not evidence of blocking, and hedging it only writes a repair
@@ -87,17 +97,19 @@ type Server struct {
 	sem   chan struct{} // bounds the connections served at once
 	// sessions lets a site's next connection resume instead of paying for a
 	// full handshake again.
-	sessions tls.ClientSessionCache
-	trMu     sync.Mutex
-	trs      map[string]*hostTransport  // one per site, kept while it is in use
-	ltrs     map[string]*http.Transport // one per site and engine, same reason
-	addrs    map[string]string          // the address sing-box last gave for a site
-	mu       sync.Mutex
-	stats    Stats
-	seen     map[string]bool                             // hosts already named in the log at Info
-	reported map[string]time.Time                        // hosts an engine opened lately (see report)
-	ladderRT func(host, engine string) http.RoundTripper // tests only
-	slow     map[string]bool                             // hosts the engine was merely slower than
+	sessions   tls.ClientSessionCache
+	trMu       sync.Mutex
+	trs        map[string]*hostTransport  // one per site, kept while it is in use
+	ltrs       map[string]*http.Transport // one per site and engine, same reason
+	addrs      map[string]string          // the address sing-box last gave for a site
+	mu         sync.Mutex
+	stats      Stats
+	seen       map[string]bool                             // hosts already named in the log at Info
+	connLogged atomic.Int64                                // per-connection lines written, capped by connLogMost
+	reported   map[string]time.Time                        // hosts an engine opened lately (see report)
+	ladderRT   func(host, engine string) http.RoundTripper // tests only
+	slow       map[string]bool                             // hosts the engine was merely slower than
+	told       map[string]bool                             // hosts the daemon was told publish a key
 }
 
 // Stats is what the status page can show.
@@ -226,10 +238,20 @@ func (s *Server) handle(c net.Conn) {
 		s.log.Warn("ech: too many connections, refusing one")
 		return
 	}
-	host, port, br, err := socksHandshake(c)
+	// The SOCKS5 handshake is internal/socks', the same one the observer
+	// answers, so the capture's two engines read a request the same way. What
+	// a client pipelined behind the request is replayed by the connection it
+	// hands back, which is why nothing is buffered here.
+	cc, req, err := socks.Accept(c)
 	if err != nil {
 		return
 	}
+	if err := socks.Reply(cc, socks.RepOK); err != nil {
+		return
+	}
+	c = cc
+	var br *bufio.Reader
+	host, port := req.Host, req.Port
 	addr := net.JoinHostPort(host, fmt.Sprint(port))
 	if port != 443 {
 		s.tunnel(c, br, nil, nil, addr, host, "port "+fmt.Sprint(port))
@@ -241,17 +263,35 @@ func (s *Server) handle(c net.Conn) {
 	// 443, say) is passed through untouched rather than handed to a TLS server
 	// that would drop it. What was read goes back in front of the connection
 	// for whoever gets it next.
-	sni, pre, isTLS := peekSNI(c)
+	helloSNI, pre, isTLS := peekSNI(c)
+	// One line per connection until the cap: the name the capture gave, the
+	// name the ClientHello carries, whether it offers ECH and how many records
+	// it took. Every question about this path so far has been answered by
+	// guessing at one of those four, and the journal can just say them.
+	if s.log != nil && s.connLogged.Add(1) <= connLogMost {
+		s.log.Info("ech: connection", "dest", host, "hello", helloSNI,
+			"ech", sni.OffersECH(pre), "records", recordsIn(pre))
+	}
 	if !isTLS {
 		s.tunnel(c, br, pre, nil, addr, host, "not TLS")
 		return
 	}
-	name := sni
+	name := helloSNI
 	if name == "" && net.ParseIP(host) == nil {
 		name = host // no name in the ClientHello: the one the capture gave
 	}
 	if name == "" || net.ParseIP(name) != nil {
 		s.tunnel(c, br, pre, nil, addr, host, "no name in the ClientHello")
+		return
+	}
+	// A client that offers ECH has encrypted the real name and left a public
+	// name in the outer server_name (test.defo.ie publishes public.test.defo.ie).
+	// Terminating that connection would answer with a certificate for the
+	// public name, and the browser refuses it - rightly, since it believes it
+	// is talking to the name it encrypted. Nothing needs doing here either:
+	// the name is already hidden, which is what this engine is for.
+	if sni.OffersECH(pre) {
+		s.tunnel(c, br, pre, nil, addr, host, "ECH offered: the name is already encrypted")
 		return
 	}
 	// The lookup is a round trip that has to finish before the browser's
@@ -266,6 +306,7 @@ func (s *Server) handle(c net.Conn) {
 		s.tunnel(c, br, pre, up, addr, name, "no ECH key")
 		return
 	}
+	s.noteECHHost(name)
 	leaf, err := s.ca.certFor(name)
 	if err != nil {
 		s.log.Warn("ech: cannot mint certificate", "host", name, "err", err)
@@ -276,74 +317,13 @@ func (s *Server) handle(c net.Conn) {
 	s.setAddress(name, addr)
 	s.note(name, "inspecting", "")
 	// The bytes the name was read from go back in front of the handshake.
-	cc := &replay{Conn: c, r: io.MultiReader(bytes.NewReader(pre), br)}
+	src := io.MultiReader(bytes.NewReader(pre))
+	if br != nil {
+		src = io.MultiReader(bytes.NewReader(pre), br)
+	}
+	rc := &replay{Conn: c, r: src}
 	tcfg := &tls.Config{Certificates: []tls.Certificate{*leaf}, NextProtos: []string{"h2", "http/1.1"}}
-	own = !s.serve(tls.Server(cc, tcfg), tcfg, name)
-}
-
-// socksHandshake reads the SOCKS5 greeting and CONNECT request, answers, and
-// returns the destination.
-func socksHandshake(c net.Conn) (string, int, *bufio.Reader, error) {
-	br := bufio.NewReader(c)
-	head := make([]byte, 2)
-	if _, err := io.ReadFull(br, head); err != nil {
-		return "", 0, nil, err
-	}
-	if head[0] != 5 {
-		return "", 0, nil, errors.New("socks: not version 5")
-	}
-	methods := make([]byte, int(head[1]))
-	if _, err := io.ReadFull(br, methods); err != nil {
-		return "", 0, nil, err
-	}
-	if _, err := c.Write([]byte{5, 0}); err != nil { // no authentication
-		return "", 0, nil, err
-	}
-	req := make([]byte, 4)
-	if _, err := io.ReadFull(br, req); err != nil {
-		return "", 0, nil, err
-	}
-	if req[0] != 5 || req[1] != 1 { // CONNECT only
-		c.Write([]byte{5, 7, 0, 1, 0, 0, 0, 0, 0, 0})
-		return "", 0, nil, errors.New("socks: unsupported command")
-	}
-	var host string
-	switch req[3] {
-	case 1: // IPv4
-		b := make([]byte, 4)
-		if _, err := io.ReadFull(br, b); err != nil {
-			return "", 0, nil, err
-		}
-		host = net.IP(b).String()
-	case 3: // domain
-		l := make([]byte, 1)
-		if _, err := io.ReadFull(br, l); err != nil {
-			return "", 0, nil, err
-		}
-		b := make([]byte, int(l[0]))
-		if _, err := io.ReadFull(br, b); err != nil {
-			return "", 0, nil, err
-		}
-		host = string(b)
-	case 4: // IPv6
-		b := make([]byte, 16)
-		if _, err := io.ReadFull(br, b); err != nil {
-			return "", 0, nil, err
-		}
-		host = net.IP(b).String()
-	default:
-		return "", 0, nil, errors.New("socks: bad address type")
-	}
-	pb := make([]byte, 2)
-	if _, err := io.ReadFull(br, pb); err != nil {
-		return "", 0, nil, err
-	}
-	port := int(binary.BigEndian.Uint16(pb))
-	// Success, with a placeholder bound address.
-	if _, err := c.Write([]byte{5, 0, 0, 1, 0, 0, 0, 0, 0, 0}); err != nil {
-		return "", 0, nil, err
-	}
-	return host, port, br, nil
+	own = !s.serve(tls.Server(rc, tcfg), tcfg, name)
 }
 
 // replay is a connection whose first reads come from r, then from the
@@ -353,36 +333,90 @@ type replay struct {
 	r io.Reader
 }
 
-func (r *replay) Read(p []byte) (int, error) { return r.r.Read(p) }
+func (r *replay) Read(p []byte) (int, error) {
+	n, err := r.r.Read(p)
+	if n > 0 || !errors.Is(err, io.EOF) {
+		return n, err
+	}
+	// The first flight is behind us: from here the connection itself answers,
+	// which is what a reader that ends at the last record would not do.
+	r.r = r.Conn
+	return r.Conn.Read(p)
+}
 
 // peekSNI reads the ClientHello and returns the server name in it, with the
 // bytes read so they can be replayed, and whether what came was a TLS
 // handshake at all. The name is empty when the ClientHello carries none or
 // does not answer in time; the caller then tunnels the connection untouched.
+//
+// Every record of the first flight is read, not just the first: a browser's
+// ClientHello is routinely larger than one record (a post-quantum key share
+// alone is over a kilobyte), and an extension that only appears in the second
+// record - the encrypted_client_hello one does, at the end of the list - was
+// invisible to the caller that has to act on it. What is read is replayed, so
+// nothing is lost.
 func peekSNI(c net.Conn) (string, []byte, bool) {
-	_ = c.SetReadDeadline(time.Now().Add(5 * time.Second))
-	defer c.SetReadDeadline(time.Time{})
-	head := make([]byte, 5)
-	n, err := io.ReadFull(c, head)
-	if err != nil {
-		return "", head[:n], false // whatever came: tunnelled with it
+	// The first flight is read by internal/sni, which the observer uses for
+	// the same job: one reader and one parser for both, so a ClientHello that
+	// arrives in pieces or in several records is assembled the same way in
+	// each, and the bytes are kept for whoever gets the connection next.
+	pre, isTLS, err := sni.ReadFirstFlight(c, helloWait)
+	if err != nil && len(pre) == 0 {
+		return "", nil, isTLS
 	}
-	if head[0] != 0x16 || head[1] != 0x03 { // not a TLS handshake record
-		return "", head, false
+	if !isTLS {
+		return "", pre, false
 	}
-	size := int(binary.BigEndian.Uint16(head[3:]))
-	if size <= 0 || size > 1<<14 {
-		return "", head, true
+	name, perr := sni.Parse(pre)
+	if perr != nil {
+		name = ""
 	}
-	body := make([]byte, size)
-	m, err := io.ReadFull(c, body)
-	if err != nil {
-		return "", append(head, body[:m]...), true
-	}
-	return sniFromClientHello(body), append(head, body...), true
+	return name, pre, true
 }
 
-// sniFromClientHello walks a ClientHello to its server_name extension.
+// helloWait is how long a client may stay silent before it sends its first
+// byte; internal/sni bounds the rest of the flight.
+const helloWait = 5 * time.Second
+
+// clientReader is where the rest of the browser's bytes come from: the reader
+// the handshake left, when there is one, or the connection itself.
+func clientReader(c net.Conn, br *bufio.Reader) io.Reader {
+	if br != nil {
+		return br
+	}
+	return c
+}
+
+// connLogMost bounds the per-connection lines: enough to see what a browser
+// does on the connections that matter, not enough to fill a journal.
+const connLogMost = 60
+
+// recordsIn counts the TLS records in a first flight, which is how a
+// ClientHello split over several of them is spotted in the journal.
+func recordsIn(b []byte) int {
+	n := 0
+	for len(b) >= 5 && b[0] == 0x16 {
+		size := int(binary.BigEndian.Uint16(b[3:5]))
+		if size <= 0 || len(b) < 5+size {
+			return n + 1
+		}
+		b = b[5+size:]
+		n++
+	}
+	return n
+}
+
+// helloComplete says whether the handshake message in b (one or more records
+// joined) has all of its bytes: the handshake header is its type and a
+// three-byte length.
+func helloComplete(b []byte) bool {
+	if len(b) < 9 || b[0] != 0x16 {
+		return false
+	}
+	n := int(b[6])<<16 | int(b[7])<<8 | int(b[8])
+	return len(b) >= 9+n
+}
+
 func sniFromClientHello(h []byte) string {
 	if len(h) < 4 || h[0] != 1 { // ClientHello
 		return ""
@@ -553,10 +587,46 @@ func (s *Server) relay(c net.Conn, br *bufio.Reader, pre []byte, uc net.Conn, ad
 		return
 	}
 	go func() {
-		io.Copy(uc, br)
+		io.Copy(uc, clientReader(c, br))
 		uc.Close()
 	}()
-	io.Copy(c, uc)
+	// The site answered; from here a connection that is reset rather than
+	// closed is reported and not retried. A retry would send the request a
+	// second time and could answer a page twice; the report is what puts the
+	// site in front of the judge, which finds the engine that opens it.
+	if err := copyAnswer(c, uc); isReset(err) {
+		s.reportCut(host, addr, err)
+	}
+}
+
+// copyAnswer copies the site's answer to the client and returns why the site's
+// side ended it: nil for a clean close.
+//
+// Only the site's side counts. A client that goes away mid-answer - a page
+// closed, a navigation, a tab the user abandoned - fails the write to it, and
+// that says nothing about the site; reporting it would put healthy sites in
+// front of the judge for the user's own habits.
+func copyAnswer(c net.Conn, uc net.Conn) error {
+	buf := make([]byte, 32<<10)
+	for {
+		n, rerr := uc.Read(buf)
+		if n > 0 {
+			if _, werr := c.Write(buf[:n]); werr != nil {
+				return nil // the client went away, not the site
+			}
+		}
+		if rerr != nil {
+			if errors.Is(rerr, io.EOF) {
+				return nil
+			}
+			return rerr
+		}
+	}
+}
+
+// isReset reports whether the site cut the connection rather than closing it.
+func isReset(err error) bool {
+	return err != nil && errors.Is(err, syscall.ECONNRESET)
 }
 
 // replay opens the site through an engine and puts the same first flight in
@@ -586,7 +656,7 @@ func (s *Server) replay(c net.Conn, br *bufio.Reader, first []byte, addr, host s
 	s.note(host, "tunnelling via "+engine, errText(why))
 	s.report(Event{Host: host, Dest: addr, Engine: engine, Err: errText(why), Took: time.Since(start)})
 	go func() {
-		io.Copy(uc, br)
+		io.Copy(uc, clientReader(c, br))
 		uc.Close()
 	}()
 	io.Copy(c, uc)
@@ -735,6 +805,12 @@ type echCache struct {
 	mu      sync.Mutex
 	entry   map[string]echEntry
 	pending map[string]chan struct{} // lookups in flight, one per host
+	// bad is where a site's key was refused at the other end. The record still
+	// advertises one (Cloudflare publishes the same key for every zone, and a
+	// zone that has not switched ECH on refuses it), so every connection would
+	// pay a failed handshake to learn the same thing. Asked again after the
+	// window, because a zone can switch it on.
+	bad map[string]time.Time
 }
 
 type echEntry struct {
@@ -747,6 +823,10 @@ type echEntry struct {
 // wait for that answer instead of each sending a query of their own.
 func (s *Server) echConfig(host string) []byte {
 	s.ech.mu.Lock()
+	if until, ok := s.ech.bad[host]; ok && time.Now().Before(until) {
+		s.ech.mu.Unlock()
+		return nil // the site refused its own key lately: tunnel it
+	}
 	if e, ok := s.ech.entry[host]; ok && time.Now().Before(e.expiry) {
 		s.ech.mu.Unlock()
 		return e.config
@@ -776,6 +856,25 @@ func (s *Server) echConfig(host string) []byte {
 	return cfg
 }
 
+// noteECHHost tells the daemon, once per site, that this one publishes a key.
+func (s *Server) noteECHHost(host string) {
+	if s.opts.ECHHost == nil {
+		return
+	}
+	s.mu.Lock()
+	if s.told == nil {
+		s.told = map[string]bool{}
+	}
+	first := !s.told[host]
+	if first {
+		s.told[host] = true
+	}
+	s.mu.Unlock()
+	if first {
+		s.opts.ECHHost(host)
+	}
+}
+
 // echKnown reports whether the cache already says this site has a key. Such a
 // connection belongs to the transport that keeps it, so the engine does not
 // start one of its own that it would only close again.
@@ -792,6 +891,22 @@ func (s *Server) echKnown(host string) bool {
 func (s *Server) rememberECH(host string, cfg []byte) {
 	s.ech.mu.Lock()
 	s.ech.entry[host] = echEntry{config: append([]byte(nil), cfg...), expiry: time.Now().Add(time.Hour)}
+	s.ech.mu.Unlock()
+}
+
+// echRejected is how long a site that refused its own key is left alone. Long
+// enough that a page does not pay for the same refusal on every connection,
+// short enough that a zone switching ECH on is picked up the same hour.
+const echRejected = 30 * time.Minute
+
+// markECHBad remembers that a site refused its key, so the next connections are
+// tunnelled straight away instead of each paying for a handshake that fails.
+func (s *Server) markECHBad(host string) {
+	s.ech.mu.Lock()
+	if s.ech.bad == nil {
+		s.ech.bad = map[string]time.Time{}
+	}
+	s.ech.bad[host] = time.Now().Add(echRejected)
 	s.ech.mu.Unlock()
 }
 
@@ -994,6 +1109,10 @@ func (s *Server) dialUpstreamCtx(ctx context.Context, addr, host string) (net.Co
 		// loudly, and drop a key that does not work so the next connection
 		// does not pay for it too.
 		s.log.Warn("ech: ECH failed, falling back to plaintext", "host", host, "err", err)
+		s.reportPlain(host, addr, err)
+		// The site's own record offered a key it then refused. Remember that,
+		// or every connection to it pays for the same failed handshake.
+		s.markECHBad(host)
 		s.forgetECH(host)
 		cfg.EncryptedClientHelloConfigList = nil
 		cfg.MinVersion = tls.VersionTLS12

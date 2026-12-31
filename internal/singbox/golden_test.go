@@ -50,7 +50,7 @@ func TestConfigurationsAreUnchanged(t *testing.T) {
 	// What the daemon passes for a fresh install (daemon.startSingBox with
 	// config.Default): three engines, the QUIC block, ipv4_only, the
 	// gateway as the local resolver, log level error.
-	fresh := Options{Engines: engines[:3], ObserverPort: 21080, RuleDir: "/run/autodpi", Tun: true,
+	fresh := Options{Engines: engines[:3], ObserverPort: 21080, RuleDir: "/run/dpishield", Tun: true,
 		BlockQUIC: true, LocalDNS: "192.168.1.1", LocalSuffixes: local, LogLevel: "error"}
 	with := func(f func(o *Options)) Options {
 		o := fresh
@@ -208,7 +208,7 @@ func TestRuleSetFilesAreUnchanged(t *testing.T) {
 // the golden files pin.
 func TestSitesToLeaveAloneComeBeforeEverythingThatWouldTouchThem(t *testing.T) {
 	engines := []Engine{{Name: "tlsrec", Kind: TLSRecord, Port: 21081}, {Name: "ciadpi", Kind: Socks, Port: 21082}}
-	o := Options{Engines: engines, ObserverPort: 21080, RuleDir: "/run/autodpi", Tun: true, BlockQUIC: true,
+	o := Options{Engines: engines, ObserverPort: 21080, RuleDir: "/run/dpishield", Tun: true, BlockQUIC: true,
 		LocalDNS: "192.168.1.1", LogLevel: "error", DirectDomains: []string{"bank.example.com", "portal.example.edu"}}
 	b, err := Build(o)
 	if err != nil {

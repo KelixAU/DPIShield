@@ -408,3 +408,8 @@ body.page {
 .updresult { margin: 0; font-size: 13px; font-weight: 600; }
 .updresult.err { color: var(--c-orange); overflow-wrap: anywhere; }
 @media (max-width: 640px) { .updnote { flex-wrap: wrap; } .updnote-a { width: 100%; justify-content: flex-start; } }
+
+/* A wallet with no address set is not shown at all: the panel carries the ones
+   that are, and an empty row would be the author's panel with its address
+   taken out. */
+li[data-addr=""] { display: none; }
