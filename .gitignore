@@ -29,3 +29,6 @@ rsrc_windows_*.syso
 # an unanchored name here ignored cmd/dpishield itself, and the program's source
 # never reached the repository.
 /dpishield
+
+# a binary built in the tree by a check
+/livecheck

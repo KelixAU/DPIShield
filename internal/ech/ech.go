@@ -42,6 +42,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Shuushi0/AutoDPI/internal/dnsproxy"
 	"github.com/Shuushi0/AutoDPI/internal/sni"
 	"github.com/Shuushi0/AutoDPI/internal/socks"
 )
@@ -1037,46 +1038,35 @@ func (s *Server) dohQuery(url, name string) ([]byte, error) {
 	return io.ReadAll(resp.Body)
 }
 
-// parseECH pulls the ech value out of a DNS response.
+// parseECH returns the ECH key a connection to this name should offer, and
+// nil when the name publishes none it can use.
+//
+// A name may publish several HTTPS records, and they need not offer the same
+// thing. quic.browserleaks.com publishes two: priority 1 with alpn=h3 and a
+// key, priority 2 with alpn=http/1.1 and no key. The upstream connection here
+// is TCP with h2 or http/1.1, so the h3-only record's key is not for this
+// connection: the server answered "server rejected ECH" and the site was
+// opened without it. The record that describes the service this connection
+// actually uses is the one to read, so the choice is made by priority among
+// the records whose ALPNs we speak.
 func parseECH(b []byte) ([]byte, error) {
 	if len(b) < 12 || b[3]&0x0F != 0 {
 		return nil, errors.New("ech: bad DNS response")
 	}
-	i := skipName(b, 12) + 4
-	for n := int(binary.BigEndian.Uint16(b[6:8])); n > 0 && i+10 <= len(b); n-- {
-		i = skipName(b, i)
-		if i+10 > len(b) {
-			break
-		}
-		rtype := binary.BigEndian.Uint16(b[i:])
-		rdlen := int(binary.BigEndian.Uint16(b[i+8:]))
-		i += 10
-		if i+rdlen > len(b) {
-			break
-		}
-		rdata := b[i : i+rdlen]
-		i += rdlen
-		if rtype != 65 {
+	var best *dnsproxy.HTTPSRecord
+	for _, r := range dnsproxy.HTTPSRecords(b) {
+		if !r.ECHOverTCP() {
 			continue
 		}
-		j := 2
-		for j < len(rdata) && rdata[j] != 0 {
-			j += 1 + int(rdata[j])
-		}
-		for j++; j+4 <= len(rdata); {
-			key := binary.BigEndian.Uint16(rdata[j:])
-			valen := int(binary.BigEndian.Uint16(rdata[j+2:]))
-			j += 4
-			if j+valen > len(rdata) {
-				break
-			}
-			if key == 5 {
-				return append([]byte(nil), rdata[j:j+valen]...), nil
-			}
-			j += valen
+		if best == nil || r.Priority < best.Priority {
+			rec := r
+			best = &rec
 		}
 	}
-	return nil, nil
+	if best == nil {
+		return nil, nil
+	}
+	return best.ECHConfig, nil
 }
 
 func skipName(b []byte, i int) int {

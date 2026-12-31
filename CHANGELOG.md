@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.1
+
+- A site may publish several HTTPS records, each describing a different
+  service: one for HTTP/3 with an encrypted-hello key, one for ordinary
+  connections without a key. The engine took the first record that had a key,
+  so it offered a key that was not meant for the connection it was making; the
+  site refused it ("server rejected ECH") and the page was opened without ECH.
+  It now reads the record that matches the connection it makes.
+- A name whose key is only for HTTP/3 is no longer routed through the ECH
+  engine, so it is not delayed for a handshake that could never work.
+
 ## 1.3.0
 
 - The resolver's queries go over HTTP/3 where it answers and over TCP where it

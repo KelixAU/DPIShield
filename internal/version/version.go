@@ -9,7 +9,7 @@ import "runtime/debug"
 // plain release sorts above its own candidates, and the app then shows "The
 // service is an older version" with a button that cannot clear it. Build()
 // below says which build it is.
-const Version = "1.3.0"
+const Version = "1.3.1"
 
 // Build tells one build of a version from another: the commit it was made
 // from, and "-dirty" when the tree had changes that are in no commit. The

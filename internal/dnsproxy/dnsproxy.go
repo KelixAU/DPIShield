@@ -282,13 +282,48 @@ func failure(query []byte) []byte {
 
 // echParam is the SvcParamKey of an ECH config list in an HTTPS record
 // (RFC 9460 and RFC 9849).
-const echParam = 5
+const (
+	echParam  = 5
+	alpnParam = 1
+)
 
 // HTTPSRecord is one name's HTTPS record as far as this package cares: whether
-// it carries an ECH key, which is what makes a browser use ECH.
+// it carries an ECH key, which is what makes a browser use ECH, and what
+// service the record describes.
+//
+// A name can publish more than one. quic.browserleaks.com publishes two:
+// priority 1 with alpn=h3 and a key, priority 2 with alpn=http/1.1 and none.
+// The key on the h3-only record is not for a connection made over TCP, which
+// is the only kind this program's ECH engine makes: offering it there got
+// "server rejected ECH" and the site was opened without it.
 type HTTPSRecord struct {
-	Name string
-	ECH  bool
+	Name     string
+	Priority uint16
+	ALPN     []string
+	ECH      bool
+	// ECHConfig is the key itself, when the record carries one.
+	ECHConfig []byte
+	// Alias is a priority-0 record: it names another service rather than
+	// describing this one, and nothing here follows it.
+	Alias bool
+}
+
+// ECHOverTCP reports whether this record carries a key a TCP connection with
+// ALPN h2 or http/1.1 can offer. No alpn parameter means the service takes its
+// default, which is that connection.
+func (r HTTPSRecord) ECHOverTCP() bool {
+	if !r.ECH || r.Alias {
+		return false
+	}
+	if len(r.ALPN) == 0 {
+		return true
+	}
+	for _, a := range r.ALPN {
+		if a == "h2" || a == "http/1.1" {
+			return true
+		}
+	}
+	return false
 }
 
 // ECHNames reports the names in an answer whose HTTPS record carries an ECH
@@ -297,7 +332,7 @@ type HTTPSRecord struct {
 func ECHNames(answer []byte) []string {
 	var names []string
 	for _, r := range HTTPSRecords(answer) {
-		if r.ECH {
+		if r.ECHOverTCP() {
 			names = append(names, r.Name)
 		}
 	}
@@ -338,7 +373,7 @@ func HTTPSRecords(answer []byte) []HTTPSRecord {
 		if name == "" || name == "." {
 			continue
 		}
-		names = append(names, HTTPSRecord{Name: trimDot(name), ECH: hasECH(r.Data)})
+		names = append(names, parseHTTPSRecord(trimDot(name), r.Data))
 	}
 }
 
@@ -352,13 +387,16 @@ func trimDot(s string) string {
 // hasECH reads the SvcParams of one HTTPS record's RDATA and says whether an
 // ECH key is among them. The record is priority (2 bytes), the target name, then
 // key/value pairs; the target is read to the end rather than assumed empty.
-func hasECH(rdata []byte) bool {
+// parseHTTPSRecord reads one HTTPS record's priority, target, alpn and ech.
+func parseHTTPSRecord(name string, rdata []byte) HTTPSRecord {
+	rec := HTTPSRecord{Name: name}
 	if len(rdata) < 3 {
-		return false
+		return rec
 	}
-	p := 2 // priority
-	// The target name: labels until a zero byte, or a compression pointer,
-	// which RFC 9460 forbids here but a resolver might still send.
+	rec.Priority = binary.BigEndian.Uint16(rdata[:2])
+	p := 2 // the target name: labels until a zero byte, or a compression
+	// pointer, which RFC 9460 forbids here but a resolver might still send.
+	target := p
 	for p < len(rdata) {
 		l := int(rdata[p])
 		if l == 0 {
@@ -371,19 +409,34 @@ func hasECH(rdata []byte) bool {
 		}
 		p += 1 + l
 	}
+	rec.Alias = rec.Priority == 0 && p > target
 	for p+4 <= len(rdata) {
 		key := int(binary.BigEndian.Uint16(rdata[p : p+2]))
 		n := int(binary.BigEndian.Uint16(rdata[p+2 : p+4]))
 		p += 4
 		if n > len(rdata)-p {
-			return false
+			return rec
 		}
-		if key == echParam && n > 0 {
-			return true
+		val := rdata[p : p+n]
+		switch key {
+		case alpnParam: // a sequence of length-prefixed names
+			for k := 0; k < len(val); {
+				l := int(val[k])
+				if l == 0 || k+1+l > len(val) {
+					break
+				}
+				rec.ALPN = append(rec.ALPN, string(val[k+1:k+1+l]))
+				k += 1 + l
+			}
+		case echParam:
+			if n > 0 {
+				rec.ECH = true
+				rec.ECHConfig = append([]byte(nil), val...)
+			}
 		}
 		p += n
 	}
-	return false
+	return rec
 }
 
 // Question is the name and type a query asks for, which is what a caller needs
