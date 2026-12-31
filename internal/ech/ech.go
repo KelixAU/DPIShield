@@ -56,6 +56,11 @@ type Options struct {
 	// answer before an engine is tried alongside it. Zero uses the same
 	// millisecond the observer uses (config hedge_ms).
 	Hedge time.Duration
+	// KnownOpen says whether this network already opens a name. Such a host
+	// is given its time rather than hedged: a slow answer from a site that
+	// works is not evidence of blocking, and hedging it only writes a repair
+	// into the journal that never happened. Nil hedges everything.
+	KnownOpen func(host string) bool
 	// Ladder is DPIShield's own engines, asked for at the moment they are
 	// needed: they come and go (WARP rests, ciadpi is woken). Nil leaves the
 	// engine with no fallback: a connection it cannot open stays closed.

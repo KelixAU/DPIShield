@@ -330,3 +330,28 @@ func newRequest(t *testing.T) *http.Request {
 	req.URL.Host = "example.test"
 	return req
 }
+
+func TestAKnownOpenHostIsNotHedged(t *testing.T) {
+	s, events := hedgeServer(t, 40*time.Millisecond, "ciadpi")
+	// This network has already opened the name: it is slow, not blocked, and
+	// an engine started beside it would report a repair that never happened.
+	s.opts.KnownOpen = func(host string) bool { return host == "slow.example" }
+	ech := &fakeRT{delay: 150 * time.Millisecond, body: "ech"}
+	engine := &fakeRT{body: "opened"}
+	s.ladderRT = func(host, name string) http.RoundTripper { return engine }
+
+	ht := &hedgedTransport{s: s, host: "slow.example", tr: ech}
+	resp, err := ht.RoundTrip(newRequest(t))
+	if err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	if got, _ := io.ReadAll(resp.Body); string(got) != "ech" {
+		t.Fatalf("the answer came from %q, want the ECH path", got)
+	}
+	if engine.count() != 0 {
+		t.Fatalf("the engine was tried %d times for a host already known open, want 0", engine.count())
+	}
+	if len(*events) != 0 {
+		t.Fatalf("reported %d events for a host that was only slow", len(*events))
+	}
+}

@@ -49,6 +49,12 @@ func (d *Daemon) newECH() *ech.Server {
 		// on the same millisecond the observer uses for its own hedge, and
 		// the site it opened is learned the usual way (onECHEvent).
 		Hedge: time.Duration(d.cfg.HedgeMS) * time.Millisecond,
+		// A name this network already opens is left to the ECH path: slow is
+		// not blocked, and hedging it writes a repair that never happened.
+		KnownOpen: func(host string) bool {
+			cur := d.openCur.Load()
+			return cur != nil && cur.c.Light(host)
+		},
 		Ladder: func() []ech.LadderEngine {
 			engines := d.observerEngines()
 			out := make([]ech.LadderEngine, 0, len(engines))
@@ -228,6 +234,43 @@ func editConfig(path, key string, value any) error {
 	return fsx.WriteFile(path, append(data, '\n'), 0o644)
 }
 
+// isTimeout says whether a failure reads as a timeout rather than a refusal:
+// the same words the journal uses to shorten a result.
+func isTimeout(r string) bool {
+	return strings.Contains(r, "timeout") || strings.Contains(r, "deadline")
+}
+
+// secondTimeout counts a timeout against its host and says whether it is the
+// second one inside the window. The map is bounded and forgotten entries go
+// first, so a machine that visits thousands of sites does not grow it.
+func (d *Daemon) secondTimeout(host string) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.echTimeouts == nil {
+		d.echTimeouts = map[string]time.Time{}
+	}
+	now := time.Now()
+	if len(d.echTimeouts) >= echTimeoutHosts {
+		for h, at := range d.echTimeouts {
+			if now.Sub(at) > echTimeoutWindow {
+				delete(d.echTimeouts, h)
+			}
+		}
+		if len(d.echTimeouts) >= echTimeoutHosts {
+			d.echTimeouts = map[string]time.Time{}
+		}
+	}
+	at, seen := d.echTimeouts[host]
+	d.echTimeouts[host] = now
+	return seen && now.Sub(at) <= echTimeoutWindow
+}
+
+// openKnown says whether this network has already opened a name.
+func (d *Daemon) openKnown(host string) bool {
+	cur := d.openCur.Load()
+	return cur != nil && cur.c.Light(host)
+}
+
 // onECHEvent is the ECH engine's hook: a connection it could not get through
 // and an engine opened instead. It becomes the event the observer reports, so
 // the site is judged, listed and repaired by the same code, and the next
@@ -241,6 +284,13 @@ func (d *Daemon) onECHEvent(ev ech.Event) {
 	if why == "" {
 		why = "no answer"
 	}
+	// A timeout is a slow answer as often as it is a block: a busy Mac makes
+	// one of anything. One is not enough to call a site blocked and put it in
+	// front of the judge; the second inside the window is. A name this
+	// network already opens is never counted.
+	if isTimeout(why) && !d.openKnown(ev.Host) && !d.secondTimeout(ev.Host) {
+		return
+	}
 	d.onEvent(observer.Event{
 		Time:    time.Now(),
 		SNI:     ev.Host,
@@ -248,7 +298,17 @@ func (d *Daemon) onECHEvent(ev ech.Event) {
 		Outcome: observer.Fallback,
 		Engine:  ev.Engine,
 		Blocked: true,
-		Results: map[string]string{"ech": why, ev.Engine: "opened"},
+		// "ok", not "opened": the journal shortens a result by its first word,
+		// and anything that is not "ok" is printed as an error, which had a
+		// repaired connection reading "tlsrec error".
+		Results: map[string]string{"ech": why, ev.Engine: "ok"},
 		Took:    ev.Took,
 	})
 }
+
+const (
+	// echTimeoutWindow is how long one ECH timeout waits for its second
+	// before it is forgotten, and echTimeoutHosts bounds what is remembered.
+	echTimeoutWindow = 10 * time.Minute
+	echTimeoutHosts  = 512
+)

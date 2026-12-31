@@ -215,6 +215,9 @@ type Daemon struct {
 	lastPass     time.Time     // when the last pass began (wall and monotonic: their difference is sleep)
 	passDone     time.Time     // when it ended
 	wentOffline  time.Time     // when the default route was last seen to go
+	// The last ECH timeout seen for a host, for secondTimeout.
+	echTimeouts map[string]time.Time
+
 	standbyAt    time.Time     // no new plumbing check before this while one keeps failing
 	standbyFails int           // failed plumbing checks in a row while waiting to engage
 	standbyWhy   string        // what the last of them said

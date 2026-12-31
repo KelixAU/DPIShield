@@ -324,6 +324,18 @@ func (h *hedgedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	case <-timer.C:
 	}
 
+	// A name this network already opens is given its time: it was slow, not
+	// blocked, and an engine started beside it would only report a repair
+	// that never happened.
+	if h.s.opts.KnownOpen != nil && h.s.opts.KnownOpen(h.host) {
+		r := <-echCh
+		if r.err == nil {
+			echWon = true
+			return r.resp, nil
+		}
+		cancelECH()
+		return h.throughEngine(req, start, r.err, wrote.Load())
+	}
 	// Slow rather than failed: an engine starts alongside it, but only for a
 	// request that may be sent twice. Anything that changes something on the
 	// server is one attempt, however slow it is.
