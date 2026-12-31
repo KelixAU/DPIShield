@@ -10,7 +10,7 @@
 #                                      autodpi-tray.exe, restore-network.ps1, license and READMEs
 #   SHA256SUMS, SHA256SUMS.sig  (the signature installed copies check before
 #                                updating; key: AUTODPI_SIGN_KEY, default
-#                                ~/.dpishield-signing/release.key)
+#                                ~/.autodpi-signing/release.key)
 #
 #   scripts/release.sh [version]     version only names the archives (default: dev);
 #                                    the binaries carry internal/version and Info.plist
@@ -19,7 +19,7 @@ cd "$(dirname "$0")/.."
 
 VER=${1:-dev}
 OUT=dist/release
-KEY=${AUTODPI_SIGN_KEY:-$HOME/.dpishield-signing/release.key}
+KEY=${AUTODPI_SIGN_KEY:-$HOME/.autodpi-signing/release.key}
 
 # What a shell left set must not shape a release: these switch the helper
 # binaries to other files, sing-box to another feature set or source, and the
@@ -160,6 +160,11 @@ cp scripts/restore-network.sh $DOCS "$M/"
 (cd "$OUT" && zip -qry "dpishield-macos-arm64-$VER.zip" "dpishield-macos-arm64-$VER")
 scripts/build-dmg.sh "$OUT/DPIShield-$VER.dmg"
 
+if [ "${DPISHIELD_MACOS_ONLY:-0}" = 1 ]; then
+	# Fork-only: this project ships macOS only, so the Windows build is skipped.
+	rm -rf "$M"
+	echo "== Windows skipped (macOS only)"
+else
 echo "== Windows (amd64)"
 scripts/fetch-bins-windows.sh
 scripts/build-windows.sh
@@ -202,6 +207,7 @@ done
 unzip -p "$OUT/autodpi-windows-amd64-$VER.zip" "autodpi-windows-amd64-$VER/autodpi.exe" > "$OUT/.check.exe"
 cmp -s "$OUT/.check.exe" dist/autodpi.exe || { rm -f "$OUT/.check.exe"; echo "the Windows archive's autodpi.exe is not dist/autodpi.exe" >&2; exit 1; }
 rm -f "$OUT/.check.exe"
+fi
 (cd "$OUT" && shasum -a 256 *.zip *.dmg | tee SHA256SUMS)
 if [ -f "$KEY" ]; then
     go run ./tools/relsign sign "$KEY" "$OUT/SHA256SUMS"
