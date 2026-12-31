@@ -56,10 +56,8 @@ else
 fi
 cp "$SRC/Info.plist" "$APP/Contents/Info.plist"
 # The menu bar drawings: the Split shield per state, loaded by name at runtime.
-# Every state's drawing is in the bundle: without them the menu bar falls back
-# to a system symbol, which is how a build shipped without the Split shield.
 for f in "$SRC"/menu-bar/mb-*.png; do
-    [ -f "$f" ] || { echo "no menu bar drawings in $SRC/menu-bar: the menu bar would fall back to a system symbol" >&2; exit 1; }
+    [ -f "$f" ] || { echo "no menu bar drawings in $SRC/menu-bar" >&2; exit 1; }
     cp "$f" "$APP/Contents/Resources/"
 done
 cp "$WORK/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"

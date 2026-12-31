@@ -452,21 +452,25 @@ func Build(o Options) ([]byte, error) {
 			}
 			return r
 		}
-		// QUIC is not refused here, not even for these processes. Our engine
-		// speaks TCP, and a browser that loses QUIC for everything loses
-		// HTTP/3 on every site that is not blocked at all: measured as the
-		// complaint that Safari felt slower with ECH on. A site that is
-		// blocked over QUIC fails its HTTP/3 attempt and falls back to TCP on
-		// its own, where the engine is; a site that keeps failing is on the
-		// list, and the list rule above refuses its QUIC from then on.
+		quic := func(extra obj) obj {
+			r := obj{"port": []int{443}, "network": []string{"udp"}, "action": "reject"}
+			for k, v := range extra {
+				r[k] = v
+			}
+			return r
+		}
 		procs := o.ECHProcs
 		if len(procs) == 0 {
-			rules = append(rules, route(nil))
+			rules = append(rules, route(nil), quic(nil))
 		} else {
 			rules = append(rules, route(obj{"process_name": procs}))
 			// The same processes again by path: on a system where the name
 			// lookup fails the name rule matches nothing, and the path does.
 			rules = append(rules, route(obj{"process_path_regex": ECHPaths}))
+			// A proxy cannot carry QUIC, and a browser that has it keeps using
+			// HTTP/3 to exactly the sites ECH is for. Refused for these
+			// processes alone, it falls back to TCP, where the engine is.
+			rules = append(rules, quic(obj{"process_name": procs}), quic(obj{"process_path_regex": ECHPaths}))
 		}
 	}
 	rules = append(rules, obj{"port": o.ObservePorts, "network": []string{"tcp"}, "outbound": "observer"})
