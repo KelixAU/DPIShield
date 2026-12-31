@@ -6,9 +6,12 @@ import CoreImage
 /// a test there keeps them the same. An address not set yet says "Soon".
 enum Donate {
     static let repo = "https://github.com/KelixAU/DPIShield"
-    /// Where DPIShield itself can be supported. Empty until there is one: the
-    /// panel shows that option only when it is set.
+    /// Where DPIShield itself can be supported. Empty until there is a page:
+    /// the panel shows a link only when it is set.
     static let mine = ""
+    /// DPIShield's own Bitcoin address, for the work on this side of the
+    /// project. Separate from `btc` above, which is the AutoDPI author's.
+    static let mineBTC = "bc1qmqpttj5elqpzp2gwnunx73yv5tgtkmsrm3yyay"
     static let sponsors = "https://github.com/sponsors/Shuushi0"
     static let btc = "bc1q6pz0swjw3s9usvad8e5lc8vaqvecjf5lqltmxl"
     static let usdt = "TQMT9wZdSivLBZ9Yp1K45c95um2bqSCBDS"
@@ -90,6 +93,24 @@ struct CoffeePane: View {
                 }
                 .buttonStyle(.plain)
                 .help(loc("GitHub Sponsors sayfası tarayıcıda açılır", "The GitHub Sponsors page opens in the browser"))
+            }
+
+            if !Donate.mineBTC.isEmpty || !Donate.mine.isEmpty {
+                Divider().opacity(0.5)
+                Text(verbatim: "DPIShield")
+                    .font(.system(size: 11, weight: .semibold))
+                if !Donate.mineBTC.isEmpty {
+                    CoinRow(coin: Donate.Coin(name: loc("BTC · Bitcoin ağı", "BTC · Bitcoin network"), address: Donate.mineBTC)) {
+                        qrFor.wrappedValue = Donate.Coin(name: loc("BTC · Bitcoin ağı", "BTC · Bitcoin network"), address: Donate.mineBTC)
+                    }
+                }
+                if !Donate.mine.isEmpty, let u = URL(string: Donate.mine) {
+                    Button { NSWorkspace.shared.open(u) } label: {
+                        Label(loc("DPIShield'i destekle", "Support DPIShield"), systemImage: "heart.fill")
+                            .font(.system(size: 12, weight: .semibold))
+                    }
+                    .buttonStyle(.plain)
+                }
             }
 
             let coins = Donate.coins

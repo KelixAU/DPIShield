@@ -94,13 +94,24 @@ type Server struct {
 
 // NewToken returns 128 random bits as hex.
 func mineCard() string {
-	if donate.MineURL == "" {
-		return "" // no link yet: the card is not shown at all
+	if donate.MineBTC == "" && donate.MineURL == "" {
+		return "" // nothing to offer yet: the card is not shown at all
+	}
+	link := ""
+	if donate.MineURL != "" {
+		link = `<a class="btn primary" href="` + donate.MineURL + `" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-heart"/></svg>[[Destek ol|Support DPIShield]]</a>`
+	}
+	addr := ""
+	if donate.MineBTC != "" {
+		addr = `<ul class="mlist">
+      <li data-addr="` + donate.MineBTC + `"><div class="t"><b>Bitcoin (BTC)</b><small>[[Yalnızca Bitcoin ağı|Bitcoin network only]]</small><code class="addr">` + donate.MineBTC + `</code></div><button type="button" class="btn sm" data-copy aria-label="[[Bitcoin adresini kopyala|Copy the Bitcoin address]]"><svg aria-hidden="true"><use href="#i-copy"/></svg>[[Kopyala|Copy]]</button></li>
+    </ul>`
 	}
 	return `<article class="card s6">
     <div class="card-h"><span class="ico red"><svg><use href="#i-heart"/></svg></span><h3>DPIShield</h3></div>
-    <p class="coffee-lead">[[DPIShield'in kendi tarafına destek olmak isterseniz.|If you would like to support the DPIShield side of the work.]]</p>
-    <a class="btn primary" href="` + donate.MineURL + `" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-heart"/></svg>[[Destek ol|Support DPIShield]]</a>
+    <p class="coffee-lead">[[DPIShield'in kendi tarafına, yani bu uygulamaya, destek olmak isterseniz.|If you would like to support the DPIShield side of the work, the app itself.]]</p>
+    ` + link + addr + `
+    <div class="card-f">[[Başka bir ağdan gönderilen para kaybolur.|Coins sent over another network are lost.]]</div>
   </article>`
 }
 
