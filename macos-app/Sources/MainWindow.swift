@@ -1,14 +1,14 @@
 import SwiftUI
 import AppKit
 
-/// What AutoDPI shows when a person opens it: the shield's own panel, or
+/// What DPIShield shows when a person opens it: the shield's own panel, or
 /// what looks just like it.
 ///
-/// AutoDPI lives in the menu bar and has no Dock icon. Opened for the first
+/// DPIShield lives in the menu bar and has no Dock icon. Opened for the first
 /// time it showed nothing at all: a gray shield appeared next to the clock,
 /// which a new user does not look at and may not know to be where apps go.
 /// So the same view is drawn as the panel the shield opens, under the
-/// shield, so the user sees the place AutoDPI will be from now on and no
+/// shield, so the user sees the place DPIShield will be from now on and no
 /// window of a kind they will never meet again. The real panel cannot be
 /// opened from code (SwiftUI's MenuBarExtra has no way to), and the shield
 /// is not always on screen (a full menu bar on a notched screen, a menu bar
@@ -24,7 +24,7 @@ import AppKit
 /// Not at login: there the app is started for the shield alone.
 @MainActor final class MainWindow: NSObject, NSWindowDelegate {
     static let shared = MainWindow()
-    nonisolated static let showRequest = Notification.Name("com.autodpi.menubar.show")
+    nonisolated static let showRequest = Notification.Name("com.kelixau.dpishield.menubar.show")
 
     /// How long the panel stays whatever the user clicks, before the
     /// service is installed.

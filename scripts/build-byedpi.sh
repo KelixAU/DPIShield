@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build ciadpi (byedpi) from its pinned source, with AutoDPI's changes.
+# Build ciadpi (byedpi) from its pinned source, with DPIShield's changes.
 #
 #   scripts/build-byedpi.sh darwin|windows <output file>
 #

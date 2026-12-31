@@ -19,7 +19,7 @@ import (
 	"github.com/Shuushi0/AutoDPI/internal/update"
 )
 
-// Throwing AutoDPI.app into the Trash looks like removing AutoDPI and is not:
+// Throwing DPIShield.app into the Trash looks like removing DPIShield and is not:
 // the service goes on running, and the only thing that could remove it has
 // just been thrown away. The service is what is left to notice: when the app
 // that was in /Applications is gone, it asks the person at the screen
@@ -124,9 +124,9 @@ var askRemove = func(ctx context.Context) (remove, said bool) {
 func removeQuestion() (script, gone string) {
 	keep := i18n.T("Servisi bırak", "Keep the Service")
 	gone = i18n.T("Servisi de kaldır", "Remove the Service Too")
-	text := i18n.T("AutoDPI uygulaması Uygulamalar klasöründen kaldırılmış, ama AutoDPI servisi hâlâ çalışıyor.\n\nServis de kaldırılsın mı? Öğrendiği listeler saklanır; AutoDPI'ı yeniden kurarsanız geri gelir.",
-		"The AutoDPI app was removed from the Applications folder, but the AutoDPI service is still running.\n\nRemove the service too? The lists it learned are kept and come back if you install AutoDPI again.")
-	return "display dialog " + appleString(text) + " with title \"AutoDPI\" buttons {" + appleString(keep) + ", " + appleString(gone) + "} default button 2 cancel button 1 with icon caution giving up after " + strconv.Itoa(int(appAskFor/time.Second)), gone
+	text := i18n.T("DPIShield uygulaması Uygulamalar klasöründen kaldırılmış, ama DPIShield servisi hâlâ çalışıyor.\n\nServis de kaldırılsın mı? Öğrendiği listeler saklanır; DPIShield'i yeniden kurarsanız geri gelir.",
+		"The DPIShield app was removed from the Applications folder, but the DPIShield service is still running.\n\nRemove the service too? The lists it learned are kept and come back if you install DPIShield again.")
+	return "display dialog " + appleString(text) + " with title \"DPIShield\" buttons {" + appleString(keep) + ", " + appleString(gone) + "} default button 2 cancel button 1 with icon caution giving up after " + strconv.Itoa(int(appAskFor/time.Second)), gone
 }
 
 // readAnswer reads osascript's result: the button pressed, "gave up:true"

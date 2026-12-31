@@ -33,7 +33,7 @@ import (
 )
 
 // Repo is where releases are published.
-const Repo = "KelixAU/AutoDPI"
+const Repo = "KelixAU/DPIShield"
 
 // API is the release list; tests point it at a local server.
 var API = "https://api.github.com/repos/" + Repo + "/releases?per_page=20"
@@ -98,7 +98,7 @@ func Platform() string { return platform(runtime.GOOS, runtime.GOARCH) }
 func platform(goos, arch string) string {
 	switch goos + "/" + arch {
 	case "darwin/arm64":
-		return "autodpi-macos-arm64-"
+		return "dpishield-macos-arm64-"
 	case "windows/amd64":
 		return "autodpi-windows-amd64-"
 	}
@@ -128,7 +128,7 @@ func Check(ctx context.Context, c *http.Client, current, etag string) (*Release,
 		return nil, etag, err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "AutoDPI/"+current)
+	req.Header.Set("User-Agent", "DPIShield/"+current)
 	if etag != "" {
 		req.Header.Set("If-None-Match", etag)
 	}
@@ -311,7 +311,7 @@ func digits(s string) int {
 }
 
 // Staged is a verified release unpacked in Dir: the autodpi binary at its
-// root, beside the other files of the archive (AutoDPI.app, autodpi-tray.exe).
+// root, beside the other files of the archive (DPIShield.app, autodpi-tray.exe).
 type Staged struct {
 	Version string `json:"version"`
 	Dir     string `json:"dir"`
@@ -382,7 +382,7 @@ func open(ctx context.Context, c *http.Client, url string) (*http.Response, erro
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "AutoDPI")
+	req.Header.Set("User-Agent", "DPIShield")
 	resp, err := c.Do(req)
 	if err != nil {
 		return nil, err
@@ -492,7 +492,7 @@ func unzip(src, dst, root string) error {
 	defer zr.Close()
 	found := false
 	// The archive's times are kept (folders after what is in them): Finder
-	// compares them when a newer AutoDPI is dragged over the installed one,
+	// compares them when a newer DPIShield is dragged over the installed one,
 	// and an app carrying the time of the update looked "newer" than the
 	// same version from the disk image.
 	type dirTime struct {

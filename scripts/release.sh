@@ -1,16 +1,16 @@
 #!/bin/bash
 # Build the release archives from scratch (needs Go, clang/Xcode CLT, curl; macOS arm64 host).
 # Output in dist/release/:
-#   AutoDPI-VERSION.dmg                what people install from on macOS: the app (it
+#   DPIShield-VERSION.dmg                what people install from on macOS: the app (it
 #                                      carries the service program and installs it)
-#   autodpi-macos-arm64-VERSION.zip    what installed copies update from: autodpi,
-#                                      AutoDPI.app, restore-network.sh, license and READMEs
-#   autodpi-windows-amd64-VERSION.zip  AutoDPI Setup.exe (what people open: the tray app,
+#   dpishield-macos-arm64-VERSION.zip    what installed copies update from: autodpi,
+#                                      DPIShield.app, restore-network.sh, license and READMEs
+#   autodpi-windows-amd64-VERSION.zip  DPIShield Setup.exe (what people open: the tray app,
 #                                      whose window installs and updates), autodpi.exe,
 #                                      autodpi-tray.exe, restore-network.ps1, license and READMEs
 #   SHA256SUMS, SHA256SUMS.sig  (the signature installed copies check before
 #                                updating; key: AUTODPI_SIGN_KEY, default
-#                                ~/.autodpi-signing/release.key)
+#                                ~/.dpishield-signing/release.key)
 #
 #   scripts/release.sh [version]     version only names the archives (default: dev);
 #                                    the binaries carry internal/version and Info.plist
@@ -19,7 +19,7 @@ cd "$(dirname "$0")/.."
 
 VER=${1:-dev}
 OUT=dist/release
-KEY=${AUTODPI_SIGN_KEY:-$HOME/.autodpi-signing/release.key}
+KEY=${AUTODPI_SIGN_KEY:-$HOME/.dpishield-signing/release.key}
 
 # What a shell left set must not shape a release: these switch the helper
 # binaries to other files, sing-box to another feature set or source, and the
@@ -52,7 +52,7 @@ if [ "$VER" != dev ]; then
         echo "commit (or stash) them first: nothing was built" >&2; exit 1; }
     echo "== release $VER from commit $(git rev-parse --short HEAD)"
 fi
-rm -rf "$OUT" dist/autodpi dist/autodpi.exe dist/autodpi-tray.exe dist/AutoDPI.app
+rm -rf "$OUT" dist/autodpi dist/autodpi.exe dist/autodpi-tray.exe dist/DPIShield.app
 mkdir -p "$OUT"
 DOCS="LICENSE THIRD_PARTY.md README.md README.tr.md"
 
@@ -74,7 +74,7 @@ if ! go test -count=1 -v ./... >"$testlog" 2>&1; then
     grep -E '^(--- FAIL|FAIL|panic:)' -B2 -A15 "$testlog" | head -120 >&2
     echo "tests failed: nothing was packaged" >&2; exit 1
 fi
-if grep -Eiq 'sing-box binary not available|no sing-box binary|helper binaries not available|not AutoDPI.s own sing-box build|dist/autodpi not built' "$testlog"; then
+if grep -Eiq 'sing-box binary not available|no sing-box binary|helper binaries not available|not DPIShield.s own sing-box build|dist/autodpi not built' "$testlog"; then
     grep -Ei -A1 'not available|no sing-box binary|own sing-box build|not built' "$testlog" | head -20 >&2
     echo "tests that need the helper binaries were skipped: nothing was packaged" >&2; exit 1
 fi
@@ -152,13 +152,13 @@ echo "== known vulnerabilities"
 novulns dist/autodpi bin/sing-box
 
 scripts/build-app.sh
-M="$OUT/autodpi-macos-arm64-$VER"
+M="$OUT/dpishield-macos-arm64-$VER"
 mkdir -p "$M"
 cp dist/autodpi "$M/"
-cp -R dist/AutoDPI.app "$M/"
+cp -R dist/DPIShield.app "$M/"
 cp scripts/restore-network.sh $DOCS "$M/"
-(cd "$OUT" && zip -qry "autodpi-macos-arm64-$VER.zip" "autodpi-macos-arm64-$VER")
-scripts/build-dmg.sh "$OUT/AutoDPI-$VER.dmg"
+(cd "$OUT" && zip -qry "dpishield-macos-arm64-$VER.zip" "dpishield-macos-arm64-$VER")
+scripts/build-dmg.sh "$OUT/DPIShield-$VER.dmg"
 
 echo "== Windows (amd64)"
 scripts/fetch-bins-windows.sh
@@ -183,16 +183,16 @@ cp dist/autodpi.exe dist/autodpi-tray.exe "$W/"
 # What people double-click: the tray app under a name that says so. Its
 # window installs, removes, tries and reports (cmd/autodpi-tray/setup_windows.go).
 # autodpi-tray.exe stays beside it: install and the updater take that name.
-# NOT "AutoDPI.exe": Windows (and this Mac's disk) take that for autodpi.exe,
+# NOT "DPIShield.exe": Windows (and this Mac's disk) take that for autodpi.exe,
 # and the copy went over the service program: a zip that could install nothing.
-cp dist/autodpi-tray.exe "$W/AutoDPI Setup.exe"
+cp dist/autodpi-tray.exe "$W/DPIShield Setup.exe"
 cp scripts/restore-network.ps1 $DOCS "$W/"
 (cd "$OUT" && zip -qry "autodpi-windows-amd64-$VER.zip" "autodpi-windows-amd64-$VER")
 
 rm -rf "$M" "$W"
 # No two files of an archive may differ only in the case of their letters:
 # on Windows and on a Mac they are one file, and the second replaces the
-# first without a word (see "AutoDPI Setup.exe" above).
+# first without a word (see "DPIShield Setup.exe" above).
 for z in "$OUT"/*.zip; do
     dup=$(unzip -Z1 "$z" | tr '[:upper:]' '[:lower:]' | sort | uniq -d)
     [ -z "$dup" ] || { echo "$z holds names that differ only in case: $dup" >&2; exit 1; }

@@ -40,7 +40,7 @@ const (
 
 // runsWarp reports whether starting and stopping WARP is this service's: only
 // the installed one does it, and not where somebody used the proxy themselves
-// before AutoDPI did.
+// before DPIShield did.
 func (d *Daemon) runsWarp() bool {
 	return d.warpProxy && d.opt.Supervised && d.opt.MaxRuntime == 0 && !d.cfg.WarpKeep
 }

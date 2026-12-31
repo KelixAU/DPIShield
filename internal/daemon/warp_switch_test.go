@@ -190,7 +190,7 @@ func TestWarpFound(t *testing.T) {
 			}
 			if c.added {
 				<-stopped
-				// Uninstalled: WARP is not left in a mode AutoDPI chose.
+				// Uninstalled: WARP is not left in a mode DPIShield chose.
 				*told = nil
 				warp.Forget(d.p.Config, i18n.T)
 				if got := strings.Join(*told, "; "); got != "disconnect; mode warp" {

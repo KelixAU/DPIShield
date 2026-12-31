@@ -16,7 +16,7 @@ type Case struct {
 // TUN and the test inbound, IPv6, the QUIC block, one, two and three raced
 // resolvers and the network's own resolver.
 //
-// sing-box is built with only what AutoDPI uses registered
+// sing-box is built with only what DPIShield uses registered
 // (tools/singbox/main.go). Whatever a new sing-box release renames, moves or
 // stops registering shows up as one of these being refused. The tests run
 // them through `sing-box check` on the build machine, the release script

@@ -14,8 +14,8 @@ import (
 )
 
 func TestArea5CommandLineQuoting(t *testing.T) {
-	got := commandLine(`C:\Program Data\AutoDPI\autodpi.exe`, "daemon", "--log-file", `C:\Program Data\AutoDPI\x.log`)
-	want := `"C:\Program Data\AutoDPI\autodpi.exe" daemon --log-file "C:\Program Data\AutoDPI\x.log"`
+	got := commandLine(`C:\Program Data\DPIShield\autodpi.exe`, "daemon", "--log-file", `C:\Program Data\DPIShield\x.log`)
+	want := `"C:\Program Data\DPIShield\autodpi.exe" daemon --log-file "C:\Program Data\DPIShield\x.log"`
 	if got != want {
 		t.Fatalf("got  %s\nwant %s", got, want)
 	}

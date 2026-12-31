@@ -112,7 +112,7 @@ func TestTheBinaryIsBuiltFromThePinnedModules(t *testing.T) {
 	}
 }
 
-// AutoDPI's changes to sing-box (tools/singbox/patches) are not in the module
+// DPIShield's changes to sing-box (tools/singbox/patches) are not in the module
 // information above: the build applies them to the vendored source. The
 // binary names them instead, and must name exactly those: one built without
 // them would look like this build and lack its fixes.

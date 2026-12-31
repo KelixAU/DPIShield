@@ -25,11 +25,11 @@ const (
 	iconsKey = `Control Panel\NotifyIconSettings`
 	// toastsKey holds the notification settings per program, named by its
 	// path with the known folder's ID in front (here C:\ProgramData).
-	toastsKey = `SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings\{62AB5D82-FDC1-4DC3-A9DD-070D1D495D97}\AutoDPI`
+	toastsKey = `SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings\{62AB5D82-FDC1-4DC3-A9DD-070D1D495D97}\DPIShield`
 )
 
 // setupNames are the file names the tray app runs under.
-var setupNames = []string{trayName, "AutoDPI Setup.exe"}
+var setupNames = []string{trayName, "DPIShield Setup.exe"}
 
 // tempTraces are files in a user's temporary folder that nobody needs once
 // the program that wrote them is gone.
@@ -50,7 +50,7 @@ func tempTraces(temp string) []trace {
 }
 
 const (
-	userFolder = "AppData/Local/AutoDPI"
+	userFolder = "AppData/Local/DPIShield"
 	userTemp   = "AppData/Local/Temp/"
 	// browserLock is Chromium's, in the folder of the window's browser data.
 	browserLock = "EBWebView/lockfile"
@@ -81,7 +81,7 @@ var driverTraces = []trace{
 	{path: "AppData/Local/sing-box", onlyEmpty: true},
 }
 
-// removeUserTraces removes what AutoDPI keeps outside the service's folder,
+// removeUserTraces removes what DPIShield keeps outside the service's folder,
 // in every user's profile, and with everything also what Windows noted about
 // it in the registry. The service, the installed tray app and the driver
 // have been stopped by now.
@@ -171,7 +171,7 @@ func profiles() []string {
 	return out
 }
 
-// purgeRegistry removes what Windows noted about AutoDPI under its settings,
+// purgeRegistry removes what Windows noted about DPIShield under its settings,
 // for this computer and for every user who is signed in (the others' settings
 // are not loaded).
 func purgeRegistry() {

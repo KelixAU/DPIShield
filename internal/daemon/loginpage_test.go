@@ -15,7 +15,7 @@ import (
 )
 
 // Only a network that answers in the server's place and lets no HTTPS through
-// has a login page. One that filters HTTP for ever must not keep AutoDPI off.
+// has a login page. One that filters HTTP for ever must not keep DPIShield off.
 func TestLoginPage(t *testing.T) {
 	answer := func(code int) http.HandlerFunc {
 		return func(w http.ResponseWriter, _ *http.Request) {

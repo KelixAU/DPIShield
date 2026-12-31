@@ -3,7 +3,7 @@
 // touches neither the routes nor DNS: it carries only what is sent to its
 // SOCKS5 port on the loopback, which is what the warp engine uses.
 //
-// AutoDPI never registers the client and never accepts its terms: that is done
+// DPIShield never registers the client and never accepts its terms: that is done
 // once in WARP itself, by the user.
 package warp
 

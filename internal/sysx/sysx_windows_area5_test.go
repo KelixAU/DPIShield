@@ -53,7 +53,7 @@ func ownerOf(t *testing.T, path string) *windows.SID {
 
 func trusted(o *windows.SID) bool { return isTrustedOwner(o) }
 
-// A standard user may create C:\ProgramData\AutoDPI before the first
+// A standard user may create C:\ProgramData\DPIShield before the first
 // install and then owns it; an owner keeps WRITE_DAC whatever the DACL says.
 // Simulate that: directory owned by the (elevated) caller's *user* SID, then
 // SecureDir. The directory must not stay owned by an untrusted principal.
@@ -69,7 +69,7 @@ func TestArea5SecureDirLeavesForeignOwner(t *testing.T) {
 	if trusted(u.User.Sid) {
 		t.Skip("running as SYSTEM: user SID is trusted already")
 	}
-	dir := filepath.Join(t.TempDir(), "AutoDPI")
+	dir := filepath.Join(t.TempDir(), "DPIShield")
 	if err := os.Mkdir(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestArea5SecureDirWithStaleUnixSocket(t *testing.T) {
 	if !IsRoot() {
 		t.Skip("needs an elevated shell")
 	}
-	dir := filepath.Join(t.TempDir(), "AutoDPI")
+	dir := filepath.Join(t.TempDir(), "DPIShield")
 	if err := os.Mkdir(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}

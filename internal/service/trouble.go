@@ -10,7 +10,7 @@ import (
 	"github.com/Shuushi0/AutoDPI/internal/paths"
 )
 
-// A hidden icon (or a menu bar app the user quit) says nothing when AutoDPI
+// A hidden icon (or a menu bar app the user quit) says nothing when DPIShield
 // runs into an error. The service is the one that is always there: when an
 // error has lasted a while it starts the app in the user's session with
 // --problem. The app shows its icon, and quits again by itself once the
@@ -85,7 +85,7 @@ func (t *trouble) arm(wait time.Duration) {
 func (t *trouble) stop() { t.note("") }
 
 // IconOnTrouble returns the hook for the daemon's state changes, which
-// brings the icon back while AutoDPI is in an error, until ctx ends. nil for
+// brings the icon back while DPIShield is in an error, until ctx ends. nil for
 // a service that is not the installed one. Whether there is an app to show
 // is looked at when it is needed, not at start: on a first install the
 // service starts before the tray program (or the app) is put in place.

@@ -27,7 +27,7 @@ async function api(method, path, body) {
     err.kind = "gone";
     throw err;
   }
-  const lang = r.headers.get("X-AutoDPI-Lang");
+  const lang = r.headers.get("X-DPIShield-Lang");
   if (lang && lang !== document.documentElement.lang && !api.reloading && path !== "/api/config") {
     api.reloading = true; // the language was changed meanwhile: the page in the new one
     location.reload();

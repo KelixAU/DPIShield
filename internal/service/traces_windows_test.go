@@ -12,7 +12,7 @@ import (
 )
 
 func TestPurgeUserRegistry(t *testing.T) {
-	const base = `Software\AutoDPI-test`
+	const base = `Software\DPIShield-test`
 	defer deleteTree(registry.CURRENT_USER, base)
 	set := func(path, name, val string) {
 		t.Helper()
@@ -27,9 +27,9 @@ func TestPurgeUserRegistry(t *testing.T) {
 	}
 	set(approvedKey, runValue, "x")
 	set(approvedKey, "Other", "x")
-	set(iconsKey+`\1`, "ExecutablePath", `{62AB5D82-FDC1-4DC3-A9DD-070D1D495D97}\AutoDPI\autodpi-tray.exe`)
+	set(iconsKey+`\1`, "ExecutablePath", `{62AB5D82-FDC1-4DC3-A9DD-070D1D495D97}\DPIShield\autodpi-tray.exe`)
 	set(iconsKey+`\2`, "ExecutablePath", `C:\Program Files\Other\other.exe`)
-	set(iconsKey+`\3`, "ExecutablePath", `C:\Users\A B\Downloads\x\AutoDPI Setup.exe`)
+	set(iconsKey+`\3`, "ExecutablePath", `C:\Users\A B\Downloads\x\DPIShield Setup.exe`)
 	set(toastsKey+`\autodpi-tray.exe`, "ShowInActionCenter", "0")
 	set(filepath.Dir(toastsKey)+`\Other`, "x", "0")
 

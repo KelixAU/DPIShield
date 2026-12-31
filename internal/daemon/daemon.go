@@ -78,7 +78,7 @@ type Options struct {
 	ConfigErr string
 	// OnState hears every change of state ("active", "error", …). It must
 	// not block: the service uses it to bring back a hidden icon while
-	// AutoDPI is in trouble.
+	// DPIShield is in trouble.
 	OnState func(state string)
 }
 
@@ -761,7 +761,7 @@ func (d *Daemon) Run(ctx context.Context, opt Options) error {
 	wg.Wait()
 	d.stopSingBox() // again: the engage loop may have been starting it, or have retaken the resolver
 	if d.quit.Load() && !d.restart.Load() && d.runsWarp() && warp.Find() != "" {
-		// AutoDPI stays off: the WARP app would find no service to talk to.
+		// DPIShield stays off: the WARP app would find no service to talk to.
 		c, stop := context.WithTimeout(context.Background(), 8*time.Second)
 		if d.lockWarp(c) { // it may be on its way to rest
 			if err := warp.Restore(c); err != nil {
@@ -1796,7 +1796,7 @@ const tlsProbe = "example.com"
 
 // loginPage reports whether the network answers in loginProbe's place (at web)
 // over HTTP and lets no HTTPS through to tlsProbe (at secure). Both: a filter
-// at a school or an office may answer the first for ever, and AutoDPI would
+// at a school or an office may answer the first for ever, and DPIShield would
 // never engage there.
 func loginPage(ctx context.Context, line *probe.Prober, web, secure string) bool {
 	c := &http.Client{
@@ -1865,7 +1865,7 @@ func (d *Daemon) checkWait() time.Duration {
 // lineDown is a failed check whose requests left by the physical interface,
 // around the capture, and got no answer from any resolver: it is the
 // connection that does not answer, not the capture. Status says so, or
-// "active" with nothing opening reads as AutoDPI having broken the internet.
+// "active" with nothing opening reads as DPIShield having broken the internet.
 type lineDown struct{ error }
 
 func (e lineDown) Unwrap() error { return e.error }
@@ -2764,7 +2764,7 @@ const (
 // them. They stay out of the journal (a site that is down is no news, and
 // there they buried the entries that are), and they used to be only in the
 // log, which the apps do not show: a user whose site did not open could not
-// tell whether AutoDPI had tried at all. In memory only, like the
+// tell whether DPIShield had tried at all. In memory only, like the
 // journal; not while the health checks fail, when it is not the site, nor one
 // that began before the line was back: it takes 12 s to give up.
 func (d *Daemon) rememberUnopened(host, detail string, began time.Time) {

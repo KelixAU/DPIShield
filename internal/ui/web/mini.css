@@ -161,7 +161,7 @@ body.mini > *, .m-body > * { flex-shrink: 0; }
 .m-down .dt { font-size: 11.5px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .m-down .cmd { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .m-down .ft { font-size: 10.5px; color: var(--muted3); }
-/* GoodbyeDPI or zapret is running: AutoDPI waits until it is stopped. */
+/* GoodbyeDPI or zapret is running: DPIShield waits until it is stopped. */
 .m-conflict { border-color: color-mix(in srgb, var(--c-red, #d93025) 45%, transparent); background: color-mix(in srgb, var(--c-red, #d93025) 9%, transparent); }
 .m-conflict .hd { color: var(--c-red, #d93025); }
 .m-conflict .m-btn.danger { align-self: flex-start; background: var(--c-red, #d93025); color: #fff; }

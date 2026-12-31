@@ -159,7 +159,7 @@ func echProcs(all bool) []string {
 // way the WARP switch does not (see warpSwitch).
 //
 // The certificate is trusted when the switch goes on and removed when it goes
-// off, so nothing of AutoDPI stays trusted while the feature is off. Nothing
+// off, so nothing of DPIShield stays trusted while the feature is off. Nothing
 // is stored: there is no password to store.
 func (d *Daemon) echSwitch(r ipc.Request, on bool) (any, error) {
 	if d.restart.Load() || (d.runCtx != nil && d.runCtx.Err() != nil) {

@@ -110,7 +110,7 @@ func Run(p paths.Set) []Check {
 	}
 
 	if state := service.Describe(); state == "" && service.Installed() {
-		add(Check{Name: service.Kind(), Info: true, Detail: i18n.T("kurulu, ama kapalı (AutoDPI'da Servisi başlat'a basın)", "installed, but off (press Start the service in AutoDPI)")})
+		add(Check{Name: service.Kind(), Info: true, Detail: i18n.T("kurulu, ama kapalı (DPIShield'de Servisi başlat'a basın)", "installed, but off (press Start the service in DPIShield)")})
 	} else if state == "" {
 		add(Check{Name: service.Kind(), OK: true, Info: true, Detail: i18n.T("kurulu değil (", "not installed (") + service.InstallHint() + ")"})
 	} else {

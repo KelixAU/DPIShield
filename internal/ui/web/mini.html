@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>AutoDPI</title>
+<title>DPIShield</title>
 <link rel="stylesheet" href="style.css?t={{TOKEN}}">
 <link rel="stylesheet" href="mini.css?t={{TOKEN}}">
 </head>
@@ -55,7 +55,7 @@
 <header id="head" class="m-head st-unknown">
   <span id="badge" class="sbadge" aria-hidden="true"><svg><use id="badgeglyph" href="#st-half"/></svg></span>
   <div class="m-title">
-    <h1>AutoDPI</h1>
+    <h1>DPIShield</h1>
     <div class="m-state" role="status" aria-live="polite"><i class="dot"></i><span id="badgetext">[[Bağlanıyor…|Connecting…]]</span></div>
     <p id="detail" class="m-detail" hidden></p>
   </div>
@@ -80,13 +80,13 @@
 </section>
 
 <section id="foldupd" class="m-card m-upd" role="status" hidden>
-  <div class="m-upd-h"><svg><use href="#k-update"/></svg><div class="m-upd-t"><b id="foldupdtitle">[[Bu klasörde daha yeni bir AutoDPI var|This folder has a newer AutoDPI]]</b><span id="foldupdtext"></span></div></div>
+  <div class="m-upd-h"><svg><use href="#k-update"/></svg><div class="m-upd-t"><b id="foldupdtitle">[[Bu klasörde daha yeni bir DPIShield var|This folder has a newer DPIShield]]</b><span id="foldupdtext"></span></div></div>
   <div class="m-upd-a"><button id="foldupdbtn" type="button" class="primary">[[Güncelle|Update]]</button></div>
 </section>
 
 <section id="trialcard" class="m-card m-trial" hidden>
   <div class="hd"><span>[[5 dakikalık deneme|Five-minute trial]]</span><b id="trialleft" aria-live="off"></b></div>
-  <span class="dt">[[Süre dolunca AutoDPI kendiliğinden kapanır ve ağ ayarlarınız eski hâline döner. Sürekli kullanmak için Şimdi kur'a basın.|When the time is up AutoDPI stops by itself and your network settings go back to what they were. To keep it, press Install now.]]</span>
+  <span class="dt">[[Süre dolunca DPIShield kendiliğinden kapanır ve ağ ayarlarınız eski hâline döner. Sürekli kullanmak için Şimdi kur'a basın.|When the time is up DPIShield stops by itself and your network settings go back to what they were. To keep it, press Install now.]]</span>
   <div id="trialbtns" class="setup" hidden>
     <button id="trialinstall" type="button" class="m-btn primary" title="[[Denemeyi bitirir ve kurar (yönetici izni sorulur)|Ends the trial and installs (asks for administrator permission)]]">[[Şimdi kur|Install now]]</button>
     <button id="trialstop" type="button" class="m-btn" title="[[Denemeyi şimdi bitirir; ağ ayarlarınız eski hâline döner|Ends the trial now; your network settings go back to what they were]]">[[Denemeyi durdur|Stop the trial]]</button>
@@ -106,7 +106,7 @@
 </section>
 
 <section id="starcard" class="m-card m-upd m-star" hidden>
-  <div class="m-upd-h"><svg><use href="#i-star"/></svg><div class="m-upd-t"><b>[[AutoDPI'ı beğendiniz mi?|Do you like AutoDPI?]]</b><span>[[GitHub'da yıldızlayın; daha çok kişinin bulmasına yardımcı olur.|Star it on GitHub; it helps more people find it.]]</span></div></div>
+  <div class="m-upd-h"><svg><use href="#i-star"/></svg><div class="m-upd-t"><b>[[DPIShield'i beğendiniz mi?|Do you like DPIShield?]]</b><span>[[GitHub'da yıldızlayın; daha çok kişinin bulmasına yardımcı olur.|Star it on GitHub; it helps more people find it.]]</span></div></div>
   <div class="m-upd-a"><button id="staryes" type="button" class="primary" title="[[GitHub sayfası tarayıcıda açılır; sağ üstteki Star düğmesine basın|The GitHub page opens in the browser; press Star at the top right]]">[[GitHub'da yıldızla|Star on GitHub]]</button><button id="starlater" type="button">[[Sonra|Later]]</button><button id="stardone" type="button" class="quiet">[[Yıldızladım|Already starred]]</button></div>
 </section>
 
@@ -153,7 +153,7 @@
     <div id="listempty" class="m-empty" hidden><svg><use id="listemptyglyph" href="#i-list"/></svg><span id="listemptytext"></span></div>
   </section>
   <section id="pane-coffee" class="m-pane m-coffee" role="tabpanel" hidden>
-    <p>[[AutoDPI ücretsiz ve öyle kalacak. İşinize yaradıysa bir kahve ısmarlayabilirsiniz.|AutoDPI is free and stays free. If it is useful to you, you can buy me a coffee.]]</p>
+    <p>[[DPIShield ücretsiz ve öyle kalacak. İşinize yaradıysa bir kahve ısmarlayabilirsiniz.|DPIShield is free and stays free. If it is useful to you, you can buy me a coffee.]]</p>
     <div class="m-give"><button id="star" type="button" class="m-btn m-starbtn" data-url="{{REPO}}" title="[[GitHub sayfası tarayıcıda açılır; sağ üstteki Star düğmesine basın|The GitHub page opens in the browser; press Star at the top right]]"><svg><use href="#i-star"/></svg>[[Yıldızla|Star]]</button><button id="sponsor" type="button" class="m-btn m-sponsor" data-url="{{SPONSORS}}" title="[[GitHub Sponsors sayfası tarayıcıda açılır|The GitHub Sponsors page opens in the browser]]"><svg><use href="#i-heart"/></svg>[[GitHub Sponsors'ta destek ol|Sponsor on GitHub]]</button></div>
     <div>
       <ul class="m-rows">
@@ -183,7 +183,7 @@
         <button type="button" role="menuitem" data-act="hide" data-tray>[[Simgeyi gizle, arka planda çalışsın|Hide the icon, keep running]]</button>
         <button type="button" role="menuitem" data-act="report" data-tray data-setup>[[Destek raporu oluştur|Create a support report]]</button>
         <button type="button" role="menuitem" data-act="brake" data-tray data-setup>[[Acil fren: ağı eski hâline getir|Emergency brake: put the network back]]</button>
-        <button type="button" role="menuitem" data-act="uninstall" data-tray data-setup data-installed>[[AutoDPI'ı kaldır…|Remove AutoDPI…]]</button>
+        <button type="button" role="menuitem" data-act="uninstall" data-tray data-setup data-installed>[[DPIShield'i kaldır…|Remove DPIShield…]]</button>
       </div>
     </div>
   </div>

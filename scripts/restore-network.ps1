@@ -6,7 +6,7 @@
 # Saved as UTF-8 with BOM so Windows PowerShell 5.1 reads the Turkish text.
 $ErrorActionPreference = 'Continue'
 # CommonApplicationData is C:\ProgramData from the shell, not from an environment variable a user could have set.
-$support = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'AutoDPI'
+$support = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'DPIShield'
 
 # Texts come in pairs, T 'Türkçe' 'English', in the language autodpi uses
 # (AUTODPI_LANG, the settings, the display language). The settings file is only
@@ -35,22 +35,22 @@ if (-not [bool](& $whoami /groups | Select-String -SimpleMatch 'S-1-16-12288')) 
 # them again the next time it is started (service.RefreshJob).
 # (cmd /c: Windows PowerShell 5.1 drops the empty actions= argument otherwise.)
 function Stop-Recovery {
-    cmd.exe /c 'sc.exe failure AutoDPI reset= 0 actions= ""' | Out-Null
-    sc.exe failureflag AutoDPI 0 | Out-Null
+    cmd.exe /c 'sc.exe failure DPIShield reset= 0 actions= ""' | Out-Null
+    sc.exe failureflag DPIShield 0 | Out-Null
 }
-function Stop-AutoDPI {
+function Stop-DPIShield {
     Stop-Recovery
     # -NoWait: without it Stop-Service waits for as long as the service stays in
     # "stop pending", which for a stuck one is for ever, and nothing below would
     # run. Ten seconds for an orderly stop, then the process is ended.
-    Stop-Service -Name AutoDPI -Force -NoWait -ErrorAction SilentlyContinue
+    Stop-Service -Name DPIShield -Force -NoWait -ErrorAction SilentlyContinue
     for ($i = 0; $i -lt 20; $i++) {
-        $svc = Get-Service -Name AutoDPI -ErrorAction SilentlyContinue
+        $svc = Get-Service -Name DPIShield -ErrorAction SilentlyContinue
         if (-not $svc -or $svc.Status -eq 'Stopped') { break }
         Start-Sleep -Milliseconds 500
     }
     # Still alive (stuck in STOP_PENDING)? End the service process itself.
-    $q = sc.exe queryex AutoDPI | Select-String 'PID\s*:\s*(\d+)'
+    $q = sc.exe queryex DPIShield | Select-String 'PID\s*:\s*(\d+)'
     if ($q) {
         $svcPid = [int]$q.Matches[0].Groups[1].Value
         if ($svcPid -gt 0) { Stop-Process -Id $svcPid -Force -ErrorAction SilentlyContinue }
@@ -67,13 +67,13 @@ function Stop-AutoDPI {
 # start was queued when it crashed, and what is switched off now does not take
 # it back. So it is waited for, and stopped once more; it has switched the
 # recovery on again by the time it runs.
-$was = Get-CimInstance Win32_Service -Filter "Name='AutoDPI'" -ErrorAction SilentlyContinue
-Stop-AutoDPI
+$was = Get-CimInstance Win32_Service -Filter "Name='DPIShield'" -ErrorAction SilentlyContinue
+Stop-DPIShield
 if ($was -and $was.State -eq 'Stopped' -and $was.ExitCode -notin 0, 1077) {
     for ($i = 0; $i -lt 24; $i++) {
         Start-Sleep -Milliseconds 500
         Stop-Recovery
-        if ((Get-Service -Name AutoDPI -ErrorAction SilentlyContinue).Status -eq 'Running') { Stop-AutoDPI; break }
+        if ((Get-Service -Name DPIShield -ErrorAction SilentlyContinue).Status -eq 'Running') { Stop-DPIShield; break }
     }
 }
 Start-Sleep -Seconds 1
@@ -88,7 +88,7 @@ if ($wd -and $wd.PathName -like '*\sing-box\windivert\*' -and -not (Get-Process 
     sc.exe stop WinDivert | Out-Null
 }
 
-# AutoDPI keeps Cloudflare WARP's service stopped while no site needs it
+# DPIShield keeps Cloudflare WARP's service stopped while no site needs it
 # (internal/warp). Given back, or the WARP app would find no service.
 if (Select-String -Path "$support\config.json" -Pattern '"warp_proxy_port"' -SimpleMatch -Quiet -ErrorAction SilentlyContinue) {
     Set-Service -Name CloudflareWARP -StartupType Automatic -ErrorAction SilentlyContinue

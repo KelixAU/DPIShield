@@ -324,7 +324,7 @@ func shQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) 
 // whole; without it a power cut in between left half a settings file.
 func AdminScript(src, dst string) string {
 	return adminScript("/usr/bin/install -S -m 644 -o root -g wheel "+shQuote(src)+" "+shQuote(dst),
-		i18n.T("AutoDPI ayarlarını kaydetmek için yönetici izni gerekiyor.", "AutoDPI needs administrator permission to save its settings."))
+		i18n.T("DPIShield ayarlarını kaydetmek için yönetici izni gerekiyor.", "DPIShield needs administrator permission to save its settings."))
 }
 
 // adminScript is the AppleScript that runs sh as root under an administrator

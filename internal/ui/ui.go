@@ -60,7 +60,7 @@ type Server struct {
 	// The Windows tray app runs them through the permission prompt.
 	Doctor func() []Check
 	Lab    func(ctx context.Context, host string) (string, error)
-	// Conflict names a running program that gets in AutoDPI's way (GoodbyeDPI,
+	// Conflict names a running program that gets in DPIShield's way (GoodbyeDPI,
 	// zapret; "" for none) and StopConflicts stops it. Windows only: nil
 	// elsewhere, and the page then has no such button.
 	Conflict      func() string
@@ -93,6 +93,17 @@ type Server struct {
 }
 
 // NewToken returns 128 random bits as hex.
+func mineCard() string {
+	if donate.MineURL == "" {
+		return "" // no link yet: the card is not shown at all
+	}
+	return `<article class="card s6">
+    <div class="card-h"><span class="ico red"><svg><use href="#i-heart"/></svg></span><h3>DPIShield</h3></div>
+    <p class="coffee-lead">[[DPIShield'in kendi tarafına destek olmak isterseniz.|If you would like to support the DPIShield side of the work.]]</p>
+    <a class="btn primary" href="` + donate.MineURL + `" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-heart"/></svg>[[Destek ol|Support DPIShield]]</a>
+  </article>`
+}
+
 func NewToken() string {
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
@@ -252,7 +263,7 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	// The language the pages are served in now: a page loaded in another
 	// one reloads (common.js api). The tray window stayed half English,
 	// half Turkish after the language was set back to the system's.
-	w.Header().Set("X-AutoDPI-Lang", i18n.Lang())
+	w.Header().Set("X-DPIShield-Lang", i18n.Lang())
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(v)
 }
@@ -273,7 +284,7 @@ func (s *Server) page(name string) http.HandlerFunc {
 		btcQR, _ := fs.ReadFile(s.web, "qr-btc.svg")
 		usdtQR, _ := fs.ReadFile(s.web, "qr-usdt.svg")
 		page := strings.NewReplacer("{{TOKEN}}", s.Token, "{{LANG}}", i18n.Lang(),
-			"{{REPO}}", donate.RepoURL, "{{SPONSORS}}", donate.SponsorsURL, "{{BTC}}", donate.BTC, "{{USDT}}", donate.USDT,
+			"{{REPO}}", donate.RepoURL, "{{SPONSORS}}", donate.SponsorsURL, "{{MINE_CARD}}", mineCard(), "{{BTC}}", donate.BTC, "{{USDT}}", donate.USDT,
 			"{{BTC_QR}}", string(btcQR), "{{USDT_QR}}", string(usdtQR)).Replace(string(b))
 		_, _ = w.Write([]byte(localize(page, i18n.Turkish())))
 	}

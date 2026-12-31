@@ -13,7 +13,7 @@ func system() []sysCmd {
 		{"macos.txt", "/usr/bin/sw_vers", nil},
 		{"dns.txt", "/usr/sbin/scutil", []string{"--dns"}},
 		{"proxy.txt", "/usr/sbin/scutil", []string{"--proxy"}},
-		{"launchd.txt", "/bin/launchctl", []string{"print", "system/com.autodpi.daemon"}},
+		{"launchd.txt", "/bin/launchctl", []string{"print", "system/com.kelixau.dpishield.daemon"}},
 	}
 }
 

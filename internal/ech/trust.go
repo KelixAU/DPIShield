@@ -11,7 +11,7 @@ import (
 
 // caName is the certificate's common name, which is how the keychain is asked
 // for it before the certificate itself is compared.
-const caName = "AutoDPI ECH CA"
+const caName = "DPIShield ECH CA"
 
 // Trust makes the certificate trusted for this Mac's users, and Untrust takes
 // it away again.
@@ -59,7 +59,7 @@ func Trust(caPath string) error {
 // Trusted reports whether this exact certificate is the one macOS trusts.
 //
 // By name alone it is not: an install that was purged can leave a trusted
-// certificate of an earlier AutoDPI behind (a purge deletes the file the
+// certificate of an earlier DPIShield behind (a purge deletes the file the
 // trust was removed by), and the next install's certificate, a different one
 // under the same name, then read as trusted while nothing trusted it: every
 // page the engine inspected showed a warning.

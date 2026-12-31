@@ -97,7 +97,7 @@ func TestEmergencyBrakeRunsNothingFromTheInstallFolder(t *testing.T) {
 	}
 	dir := t.TempDir()
 	sys := filepath.Join(dir, "sr", "System32")
-	pd := filepath.Join(dir, "pd", "AutoDPI")
+	pd := filepath.Join(dir, "pd", "DPIShield")
 	for _, d := range []string{sys, pd} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			t.Fatal(err)

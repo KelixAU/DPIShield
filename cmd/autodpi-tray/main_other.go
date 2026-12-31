@@ -21,7 +21,7 @@ func main() {
 		}
 		return
 	}
-	fmt.Fprintln(os.Stderr, i18n.T("autodpi-tray yalnızca Windows içindir; macOS'ta menü çubuğu uygulamasını (AutoDPI.app) kullanın",
-		"autodpi-tray is for Windows only; on macOS use the menu bar app (AutoDPI.app)"))
+	fmt.Fprintln(os.Stderr, i18n.T("autodpi-tray yalnızca Windows içindir; macOS'ta menü çubuğu uygulamasını (DPIShield.app) kullanın",
+		"autodpi-tray is for Windows only; on macOS use the menu bar app (DPIShield.app)"))
 	os.Exit(1)
 }

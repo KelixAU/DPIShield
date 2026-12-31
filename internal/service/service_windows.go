@@ -31,7 +31,7 @@ func Kind() string { return i18n.T("Windows hizmeti", "Windows service") }
 
 // InstallHint is how the service is installed.
 func InstallHint() string {
-	return i18n.T("AutoDPI'da Kur'a basın", "press Install in AutoDPI")
+	return i18n.T("DPIShield'de Kur'a basın", "press Install in DPIShield")
 }
 
 // ErrNotRoot is Install's and Uninstall's answer without an elevated token.
@@ -54,7 +54,7 @@ func commandLine(exe string, args ...string) string {
 	return s
 }
 
-// Install copies self into %ProgramData%\AutoDPI (locked down to SYSTEM
+// Install copies self into %ProgramData%\DPIShield (locked down to SYSTEM
 // and Administrators, like the root-owned directory on macOS), registers an
 // auto-start service running as LocalSystem that the SCM restarts after a
 // crash (launchd's KeepAlive), and starts it.
@@ -127,7 +127,7 @@ func Install(p paths.Set, self string) error {
 	update.Forget(p)
 	if s == nil {
 		s, err = m.CreateService(paths.ServiceName, p.Installed, mgr.Config{
-			DisplayName:  "AutoDPI",
+			DisplayName:  "DPIShield",
 			Description:  "Local, transparent DPI-bypass service (sing-box TUN + observer).",
 			StartType:    mgr.StartAutomatic,
 			ErrorControl: mgr.ErrorNormal,
@@ -304,7 +304,7 @@ func Uninstall(p paths.Set, purge bool) error {
 	}
 	_ = (&sysdns.Manager{File: p.DNSSaved}).Release()
 	_ = os.Remove(p.Sock)
-	// A WARP client AutoDPI put in proxy mode goes back to its own mode.
+	// A WARP client DPIShield put in proxy mode goes back to its own mode.
 	warp.Forget(p.Config, i18n.T)
 	// An update waiting to be confirmed ends here, with the copies it kept.
 	update.Forget(p)
@@ -343,7 +343,7 @@ func Uninstall(p paths.Set, purge bool) error {
 // that was never installed: the helpers it unpacked, the firewall rule
 // sing-box added for them and the packet driver it loaded. A friend's PC
 // had a "bin" folder and a running WinDivert driver left over from one.
-// With AutoDPI installed meanwhile nothing is touched.
+// With DPIShield installed meanwhile nothing is touched.
 func AfterTrial(p paths.Set) {
 	if Describe() != "" {
 		return

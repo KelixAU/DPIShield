@@ -85,7 +85,7 @@ func runUI(args []string) {
 			logs = append(logs, filepath.Join(filepath.Dir(self()), "deneme.log")) // the trial's, beside the program
 		}
 		if runtime.GOOS == "darwin" {
-			logs = append(logs, "/var/log/autodpi.crash.log", "/var/log/autodpi-deneme.log")
+			logs = append(logs, "/var/log/dpishield.crash.log", "/var/log/dpishield-deneme.log")
 		}
 		return report.Write(ctx, filepath.Join(report.Dir(), report.Name()), self(), logs)
 	}
@@ -221,7 +221,7 @@ func browserCommand(goos, url string) (name string, args []string, stdin string)
 
 // The macOS app's preferences domain and the keys of its looks (Store.swift
 // colorIconKey, stateTextKey, hideSitesKey).
-const appDomain = "com.autodpi.menubar"
+const appDomain = "com.kelixau.dpishield.menubar"
 
 var menuBarKeys = map[string]string{"color": "colorIcon", "text": "stateText", "hide": "hideSites"}
 

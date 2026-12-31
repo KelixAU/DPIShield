@@ -78,7 +78,7 @@ func TestTwoFailedRenamesNeverLoseTheApp(t *testing.T) {
 	r := newRig(t)
 	st := r.stageVersion(t, "B")
 	held := true
-	failRenames(t, func() bool { return held }, "AutoDPI.app -> AutoDPI.app", ".AutoDPI.app.old -> AutoDPI.app")
+	failRenames(t, func() bool { return held }, "DPIShield.app -> DPIShield.app", ".DPIShield.app.old -> DPIShield.app")
 	s := State{}
 	err := Swap(r.p, st, "A", &s)
 	if err == nil {
@@ -108,7 +108,7 @@ func TestRollbackFinishesTheAppAtTheNextStart(t *testing.T) {
 		t.Fatal(err)
 	}
 	held := true
-	failRenames(t, func() bool { return held }, "AutoDPI.app -> ", ".AutoDPI.app.old -> AutoDPI.app")
+	failRenames(t, func() bool { return held }, "DPIShield.app -> ", ".DPIShield.app.old -> DPIShield.app")
 	if err := Rollback(r.p, &s, "test"); err != nil {
 		t.Fatalf("Rollback: %v", err)
 	}

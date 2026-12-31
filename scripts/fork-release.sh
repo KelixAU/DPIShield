@@ -14,7 +14,7 @@ cd "$(dirname "$0")/.."
 
 BR=release/ech
 OUT=dist/release
-KEY=${AUTODPI_SIGN_KEY:-$HOME/.autodpi-signing/release.key}
+KEY=${AUTODPI_SIGN_KEY:-$HOME/.dpishield-signing/release.key}
 UP=${AUTODPI_UPSTREAM:-https://github.com/Shuushi0/AutoDPI.git}
 
 die() { echo "fork-release: $*" >&2; exit 1; }
@@ -98,18 +98,18 @@ else
 	esac
 	echo "== $VER (upstream $UPV)"
 fi
-git rev-parse -q --verify "refs/tags/v$VER" >/dev/null || git tag -a "v$VER" -m "AutoDPI $VER"
+git rev-parse -q --verify "refs/tags/v$VER" >/dev/null || git tag -a "v$VER" -m "DPIShield $VER"
 
 echo "== build: upstream's own release script, this takes a while"
 if scripts/release.sh "$VER"; then
 	echo "   built and signed"
 else
 	echo "   release.sh stopped; checking what it had already built" >&2
-	[ -f "$OUT/autodpi-macos-arm64-$VER.zip" ] ||
+	[ -f "$OUT/dpishield-macos-arm64-$VER.zip" ] ||
 		die "no macOS archive in $OUT: nothing to publish"
-	if [ ! -f "$OUT/AutoDPI-$VER.dmg" ]; then
+	if [ ! -f "$OUT/DPIShield-$VER.dmg" ]; then
 		echo "   no dmg yet: building it without the Finder window layout" >&2
-		DMG_PLAIN=1 scripts/build-dmg.sh "$OUT/AutoDPI-$VER.dmg"
+		DMG_PLAIN=1 scripts/build-dmg.sh "$OUT/DPIShield-$VER.dmg"
 	fi
 	(cd "$OUT" && shasum -a 256 *.zip *.dmg >SHA256SUMS)
 	go run ./tools/relsign sign "$KEY" "$OUT/SHA256SUMS"
@@ -117,7 +117,7 @@ else
 fi
 
 cat >"$OUT/RELEASE-NOTES.md" <<NOTES
-Unofficial ECH build of AutoDPI: upstream $UPV plus the ECH engine from
+Unofficial ECH build of DPIShield: upstream $UPV plus the ECH engine from
 [PR #8](https://github.com/Shuushi0/AutoDPI/pull/8).
 
 **Turning it on.** Settings > Options > "Enable ECH". It is off by default. The
@@ -133,13 +133,13 @@ through untouched. The first request on a connection pays one extra handshake
 they cost direct. QUIC is refused while the switch is on, so a browser that only
 spoke HTTP/3 starts again over TCP.
 
-**When the engine cannot open a site.** The request goes to AutoDPI's own engines
+**When the engine cannot open a site.** The request goes to DPIShield's own engines
 instead, at once when the ECH attempt fails and after about a second when it has
 not answered, and whichever answers first is what the browser gets. The site is
 then learned and repaired as usual, so later visits go straight through the
 engine that opens it.
 
-**Installing.** Open the dmg, drag AutoDPI into Applications, then follow the
+**Installing.** Open the dmg, drag DPIShield into Applications, then follow the
 macOS steps in the README: the app is not signed by Apple, so the first launch
 needs Open Anyway in System Settings > Privacy & Security.
 
@@ -161,4 +161,4 @@ echo
 cat "$OUT/RELEASE-NOTES.md"
 echo
 echo "publish with:"
-echo "gh release create v$VER --repo KelixAU/AutoDPI --title \"AutoDPI $VER\" --notes-file $OUT/RELEASE-NOTES.md $OUT/AutoDPI-$VER.dmg $OUT/autodpi-macos-arm64-$VER.zip $OUT/SHA256SUMS $OUT/SHA256SUMS.sig"
+echo "gh release create v$VER --repo KelixAU/DPIShield --title \"DPIShield $VER\" --notes-file $OUT/RELEASE-NOTES.md $OUT/DPIShield-$VER.dmg $OUT/dpishield-macos-arm64-$VER.zip $OUT/SHA256SUMS $OUT/SHA256SUMS.sig"

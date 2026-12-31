@@ -137,7 +137,7 @@ func TestRetiredCleanDaysIsIgnoredWithAWarning(t *testing.T) {
 	}
 }
 
-// direct_domains: sites AutoDPI leaves alone. Read the way they are matched
+// direct_domains: sites DPIShield leaves alone. Read the way they are matched
 // (lower case, no leading dot), and refused when they are no site's name.
 func TestSitesToLeaveAlone(t *testing.T) {
 	c, err := Parse([]byte(`{"direct_domains": [" .Bank.Example.COM ", "portal.example.edu"]}`))

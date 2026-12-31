@@ -7,9 +7,9 @@ import (
 )
 
 // winSystem is what Windows says about the things that decide whether
-// AutoDPI works: the Windows version, the service's own record, the DNS
+// DPIShield works: the Windows version, the service's own record, the DNS
 // settings and what else answers names, and Defender's detections of
-// AutoDPI's files. The old command-line menu collected these; its report
+// DPIShield's files. The old command-line menu collected these; its report
 // went with it. Process names only, no paths: a path can hold the user's
 // name. Defender's other detections stay out.
 const winSystem = `
@@ -35,7 +35,7 @@ Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Setti
 const winDefender = `
 $mine = 'autodpi|sing-box|ciadpi|wintun|windivert'
 $found = @(Get-MpThreatDetection -ErrorAction SilentlyContinue | Where-Object { [regex]::IsMatch(($_.Resources -join ' '), $mine, 'IgnoreCase, CultureInvariant') })
-if ($found.Count -eq 0) { 'No Defender detection of AutoDPI files.' }
+if ($found.Count -eq 0) { 'No Defender detection of DPIShield files.' }
 $found | Where-Object { [regex]::IsMatch(($_.Resources -join ' '), $mine, 'IgnoreCase, CultureInvariant') } | ForEach-Object {
   [pscustomobject]@{
     Time          = $_.InitialDetectionTime
@@ -48,7 +48,7 @@ $found | Where-Object { [regex]::IsMatch(($_.Resources -join ' '), $mine, 'Ignor
 
 const winEvents = `
 Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Service Control Manager'; StartTime = (Get-Date).AddDays(-1) } -ErrorAction SilentlyContinue |
-  Where-Object { [regex]::IsMatch($_.Message, 'AutoDPI|WinDivert', 'IgnoreCase, CultureInvariant') } | Format-List TimeCreated, Message
+  Where-Object { [regex]::IsMatch($_.Message, 'DPIShield|WinDivert', 'IgnoreCase, CultureInvariant') } | Format-List TimeCreated, Message
 `
 
 func ps(script string) []string {
@@ -65,7 +65,7 @@ func system() []sysCmd {
 	shell := sys32 + `\WindowsPowerShell\v1.0\powershell.exe`
 	return []sysCmd{
 		{"windows.txt", sys32 + `\cmd.exe`, []string{"/c", "ver"}},
-		{"service.txt", sys32 + `\sc.exe`, []string{"queryex", "AutoDPI"}},
+		{"service.txt", sys32 + `\sc.exe`, []string{"queryex", "DPIShield"}},
 		{"dns.txt", shell, ps(winSystem)},
 		{"defender.txt", shell, ps(winDefender)},
 		{"service-events.txt", shell, ps(winEvents)},

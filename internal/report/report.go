@@ -94,7 +94,7 @@ func Write(ctx context.Context, file, self string, logs []string) (string, error
 
 	// The program's name only: run from a download folder, its path held
 	// the user's name.
-	add("about.txt", []byte(fmt.Sprintf("AutoDPI %s\n%s/%s\nwritten %s\nby %s\n",
+	add("about.txt", []byte(fmt.Sprintf("DPIShield %s\n%s/%s\nwritten %s\nby %s\n",
 		version.Full(), runtime.GOOS, runtime.GOARCH, time.Now().Format(time.RFC3339), filepath.Base(self))))
 	run("version.txt", 10*time.Second, self, "version")
 	run("status.txt", 15*time.Second, self, "status")

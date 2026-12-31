@@ -1,5 +1,5 @@
 #!/bin/bash
-# Sample CPU and memory of every AutoDPI process for N seconds.
+# Sample CPU and memory of every DPIShield process for N seconds.
 # Read-only (ps and top), works without root.
 #
 # FOOTPRINT is what Activity Monitor's "Memory" column shows (the memory a
@@ -11,7 +11,7 @@
 #   -n  total sampling time in seconds (default 60)
 #   -i  seconds between samples (default 2)
 #   -p  sample only this process and its descendants (repeatable); without it
-#       every process that looks like AutoDPI is sampled: the menu bar app,
+#       every process that looks like DPIShield is sampled: the menu bar app,
 #       `autodpi daemon|guard|ui`, sing-box and ciadpi
 #
 # CPU% is derived from the growth of each process's CPU time over the sample
@@ -40,7 +40,7 @@ function secs(t,   a, n, s) {            # [[H:]M:]S.cc or D-HH:MM:SS
     return s
 }
 function role(cmd) {
-    if (cmd ~ /\.app\/Contents\/MacOS\/AutoDPI( |$)/) return "app"
+    if (cmd ~ /\.app\/Contents\/MacOS\/DPIShield( |$)/) return "app"
     if (cmd ~ /autodpi[^ ]* guard /) return "guard"
     if (cmd ~ /autodpi[^ ]* daemon/) return "daemon"
     if (cmd ~ /autodpi[^ ]* ui/) return "ui"

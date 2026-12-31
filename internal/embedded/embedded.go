@@ -76,7 +76,7 @@ func UserDir(dir string) string {
 		return dir
 	}
 	if c, err := os.UserCacheDir(); err == nil {
-		return filepath.Join(c, "AutoDPI", "bin")
+		return filepath.Join(c, "DPIShield", "bin")
 	}
 	return filepath.Join(os.TempDir(), "autodpi-bin")
 }

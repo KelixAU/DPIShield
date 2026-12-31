@@ -59,7 +59,7 @@ export GOENV=off GOFIPS140=off GOEXPERIMENT= GOAMD64=v1 GOARM64=v8.0
 ! grep -Eq '^[[:space:]]*replace[[:space:](]' go.mod || { echo "tools/singbox/go.mod has a replace line: not building" >&2; exit 1; }
 go mod verify >&2
 
-# AutoDPI's own changes to sing-box are the files in patches/, those to its TUN
+# DPIShield's own changes to sing-box are the files in patches/, those to its TUN
 # library the ones in patches/sing-tun/, each one explained at its top. The
 # build runs in a copy of this folder whose vendor/ holds the sources
 # `go mod verify` has just checked, with the patches applied there: the modules

@@ -23,7 +23,7 @@ import (
 // only costs memory while it is in use: once hidden for popupLinger the
 // process exits, and the next click starts a fresh one.
 //
-// Opened by "AutoDPI Setup.exe" from the unpacked folder it is an ordinary
+// Opened by "DPIShield Setup.exe" from the unpacked folder it is an ordinary
 // window instead (--window): in the middle of the screen, on the taskbar,
 // with a title bar, and it stays when something else is clicked. The tray
 // window hid on SmartScreen, on the permission prompt and on the Explorer
@@ -31,11 +31,11 @@ import (
 // vanish a few seconds after it opened.
 
 const (
-	popupClass = "AutoDPIPopup"
+	popupClass = "DPIShieldPopup"
 	// setupClass is the setup's ordinary window (--window). A class of its
-	// own: a copy updating the installed AutoDPI has its window open next to
+	// own: a copy updating the installed DPIShield has its window open next to
 	// the installed icon's, and each must find its own.
-	setupClass  = "AutoDPISetup"
+	setupClass  = "DPIShieldSetup"
 	popupLinger = 30 * time.Second
 	popupWidth  = 372 // logical pixels, the macOS popover's size; scaled by the monitor's DPI
 	popupHeight = 640
@@ -109,9 +109,9 @@ func (p *popup) create() bool {
 	if r, _, _ := pRegisterClassEx.Call(uintptr(unsafe.Pointer(&wc))); r == 0 {
 		return false
 	}
-	exStyle, style, title := uintptr(wsExToolWindow|wsExTopmost), uintptr(wsPopup), "AutoDPI"
+	exStyle, style, title := uintptr(wsExToolWindow|wsExTopmost), uintptr(wsPopup), "DPIShield"
 	if p.window {
-		exStyle, style, title = wsExAppWindow, wsOverlapped|wsCaption|wsSysMenu|wsMinimizeBox, i18n.T("AutoDPI Kurulum", "AutoDPI Setup")
+		exStyle, style, title = wsExAppWindow, wsOverlapped|wsCaption|wsSysMenu|wsMinimizeBox, i18n.T("DPIShield Kurulum", "DPIShield Setup")
 	} else if p.clear {
 		// Windows draws the glass only behind a window that has a frame. The
 		// frame itself is taken away again (wmNCCalcSize).
@@ -137,7 +137,7 @@ func (p *popup) create() bool {
 
 	web := edge.NewChromium()
 	if dir, err := os.UserCacheDir(); err == nil { // %LOCALAPPDATA%: the install directory is not the user's
-		web.DataPath = filepath.Join(dir, "AutoDPI", "WebView2")
+		web.DataPath = filepath.Join(dir, "DPIShield", "WebView2")
 	}
 	if !embed(web, h) {
 		// No WebView2 runtime: the full panel in the browser is the next best thing.

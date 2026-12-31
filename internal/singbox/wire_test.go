@@ -20,7 +20,7 @@ import (
 // What the tlsrec and tlsfrag engines put on the wire, read by the server
 // end. Every other test only sees that sing-box accepts the configuration and
 // that a connection opens; a sing-box that stops fragmenting passes them all,
-// and AutoDPI then reports success while the DPI box reads the server name as
+// and DPIShield then reports success while the DPI box reads the server name as
 // before. sing-box 1.15 adds a kernel splice fast path that is skipped only
 // while the fragment options are set on the connection: if a release stops
 // setting them, this is the only place that notices.

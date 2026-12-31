@@ -126,7 +126,7 @@ func TestReviewBackRestoreFails(t *testing.T) {
 // newPath(AppPath). Here cleanup runs once, while the copy is half done.
 func TestReviewReplaceTreeVersusDaemonStartCleanup(t *testing.T) {
 	r := newRig(t)
-	src := t.TempDir() + "/AutoDPI.app"
+	src := t.TempDir() + "/DPIShield.app"
 	must(t, os.MkdirAll(src+"/Contents/MacOS", 0o755))
 	must(t, os.WriteFile(src+"/Contents/Info.plist", []byte("plist"), 0o644))
 	must(t, os.WriteFile(src+"/Contents/MacOS/app", []byte("bin"), 0o755))

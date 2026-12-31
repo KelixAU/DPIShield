@@ -89,7 +89,7 @@ func RunElevated(exe, args string, wait bool) (uint32, error) {
 // adminExe is the autodpi.exe that does the elevated part: the installed one,
 // or the running binary when that is autodpi.exe itself (a run from the
 // extracted folder before installing), or the one beside it (a trial, where
-// the settings page is served by AutoDPI Setup.exe).
+// the settings page is served by DPIShield Setup.exe).
 func adminExe() (string, error) {
 	if p := paths.Default().Installed; p != "" {
 		if sysx.TrustedProgram(p) == nil { // it is going to run as administrator

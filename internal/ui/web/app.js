@@ -125,7 +125,7 @@ function setBadge(cls, title, lead, detail) {
   $("herolead").textContent = lead || "";
   $("herodet").textContent = detail || "";
   $("herodet").hidden = !detail;
-  document.title = "AutoDPI · " + title;
+  document.title = "DPIShield · " + title;
 }
 
 function setCTA(which) {
@@ -146,9 +146,9 @@ function renderTrialStrip(left) {
   if (!left) return;
   const canInstall = !!trayActs && trayActs.includes("trial-install");
   const clock = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
-  $("trialstriptext").textContent = T("5 dakikalık deneme: " + clock + " kaldı. Süre dolunca AutoDPI kapanır ve ağ ayarlarınız eski hâline döner.",
-    "Five-minute trial: " + clock + " left. When the time is up AutoDPI stops and your network settings go back to what they were.") +
-    (canInstall ? "" : T(" Kurmak için menü çubuğundaki AutoDPI'da Şimdi kur'a basın.", " To install, press Install Now in AutoDPI in the menu bar."));
+  $("trialstriptext").textContent = T("5 dakikalık deneme: " + clock + " kaldı. Süre dolunca DPIShield kapanır ve ağ ayarlarınız eski hâline döner.",
+    "Five-minute trial: " + clock + " left. When the time is up DPIShield stops and your network settings go back to what they were.") +
+    (canInstall ? "" : T(" Kurmak için menü çubuğundaki DPIShield'de Şimdi kur'a basın.", " To install, press Install Now in DPIShield in the menu bar."));
   $("trialstripinstall").hidden = !canInstall;
 }
 $("trialstripstop").onclick = async () => {
@@ -340,7 +340,7 @@ function renderList() {
     emptyRow(body, state.listErr ? emptyState("i-warn", T("Liste okunamadı", "The list could not be read"), state.listErr, true)
       : all.length ? emptyState("i-search", T("Aramayla eşleşen kayıt yok", "No entry matches the search"))
         : emptyState("i-seal", state.networks.length || state.scope === "current" ? T("Bu ağda henüz kayıt yok", "No entries on this network yet") : T("Henüz kayıtlı ağ yok", "No network recorded yet"),
-          T("AutoDPI engellenen bir siteye rastlayınca onu buraya kendisi ekler. Yukarıdan elle de ekleyebilirsiniz.", "AutoDPI adds a blocked site here on its own when it meets one. You can also add one above.")));
+          T("DPIShield engellenen bir siteye rastlayınca onu buraya kendisi ekler. Yukarıdan elle de ekleyebilirsiniz.", "DPIShield adds a blocked site here on its own when it meets one. You can also add one above.")));
     return;
   }
   for (const r of rows) {
@@ -388,7 +388,7 @@ function renderListPreview() {
   if (!ents.length) {
     const li = el("li", null, "empty-li");
     li.append(state.listErr ? emptyState("i-warn", T("Liste okunamadı", "The list could not be read"), state.listErr, true)
-      : emptyState("i-seal", T("Bu ağda henüz kayıt yok", "No entries on this network yet"), T("AutoDPI engellenen bir siteye rastlayınca onu buraya kendisi ekler.", "AutoDPI adds a blocked site here on its own when it meets one.")));
+      : emptyState("i-seal", T("Bu ağda henüz kayıt yok", "No entries on this network yet"), T("DPIShield engellenen bir siteye rastlayınca onu buraya kendisi ekler.", "DPIShield adds a blocked site here on its own when it meets one.")));
     ul.append(li);
     return;
   }
@@ -461,8 +461,8 @@ $("addform").onsubmit = async (ev) => {
 
 // What a verdict means to someone whose site does not open.
 const VERDICT = {
-  clean: { cls: "ok", label: T("Engel yok", "Not blocked"), what: T("Bu ağda doğrudan açılıyor; AutoDPI'ın yapacağı bir şey yok. Açılmıyorsa sorun sitede ya da tarayıcıda.", "It opens directly on this network; there is nothing for AutoDPI to do. If it does not open for you, the problem is with the site or the browser.") },
-  blocked: { cls: "ok", label: T("Engelli, açılıyor", "Blocked, and opened"), what: T("Bu ağda engelli; AutoDPI açabiliyor.", "It is blocked on this network; AutoDPI can open it.") },
+  clean: { cls: "ok", label: T("Engel yok", "Not blocked"), what: T("Bu ağda doğrudan açılıyor; DPIShield'in yapacağı bir şey yok. Açılmıyorsa sorun sitede ya da tarayıcıda.", "It opens directly on this network; there is nothing for DPIShield to do. If it does not open for you, the problem is with the site or the browser.") },
+  blocked: { cls: "ok", label: T("Engelli, açılıyor", "Blocked, and opened"), what: T("Bu ağda engelli; DPIShield açabiliyor.", "It is blocked on this network; DPIShield can open it.") },
   unfixed: { cls: "bad", label: T("Engelli, açılamıyor", "Blocked, not opened"), what: T("Bu ağda engelli ve hiçbir motor açamadı. Başka bir ağı deneyin.", "It is blocked on this network and no engine could open it. Try another network.") },
   unreachable: { cls: "warn", label: T("Ulaşılamıyor", "Unreachable"), what: T("Sunucu yanıt vermiyor. Bu bir engele benzemiyor: site kapalı olabilir ya da bağlantınızda sorun olabilir.", "The server does not answer. This does not look like a block: the site may be down, or your connection may have a problem.") },
   unknown: { cls: "warn", label: T("Belirsiz", "Unclear"), what: T("Karar verilemedi (bağlantı kararsız olabilir). Biraz sonra yeniden deneyin.", "No verdict (the connection may be unsteady). Try again in a moment.") },
@@ -804,7 +804,7 @@ function renderWarp(w) {
     const what = T("WARP, diğer motorların açamadığı bağlantılar için son çaredir: bunlar Cloudflare'in ağından geçer. WARP tüm trafiği almaz, yerel proxy kipinde çalışır. ", "WARP is the last resort for connections no other engine can open: they go over Cloudflare's network. WARP does not take all traffic, it runs in its local proxy mode. ");
     note.textContent = what + (
       w.on && w.connected ? T("Şu an bağlı.", "It is connected.")
-      : w.on && w.resting ? T("Şu an kapalı: AutoDPI onu gerektiğinde açar, kullanılmayınca kapatır.", "It is stopped right now: AutoDPI starts it when it is needed and stops it when it is not used.")
+      : w.on && w.resting ? T("Şu an kapalı: DPIShield onu gerektiğinde açar, kullanılmayınca kapatır.", "It is stopped right now: DPIShield starts it when it is needed and stops it when it is not used.")
       : w.on ? T("Şu an kullanılamıyor: bağlanamadı ya da WARP uygulamasında başka bir kipe alındı. O zamana kadar atlanır.", "It cannot be used right now: it did not connect, or it was put in another mode in the WARP app. It is passed over until then.")
       : w.kept_off ? T("Siz kapattınız; yeniden açana kadar kullanılmaz.", "You switched it off; it is not used until you switch it on again.")
       : w.installed ? T("Bu bilgisayarda kurulu: kurulumu tamamsa ve VPN olarak bağlı değilse birkaç dakika içinde kendiliğinden açılır.", "It is installed on this computer: once it is set up, and while it is not connected as a VPN, it turns on by itself within a few minutes.")
@@ -1077,7 +1077,7 @@ $("updcheck").onclick = async () => {
     const u = await api("POST", "/api/update/check");
     renderUpdate(u);
     if (u.error) show(T("Denetlenemedi: ", "The check failed: ") + u.error, true);
-    else show(u.latest ? T("Sürüm " + u.latest + " hazır.", "Version " + u.latest + " is out.") : T("AutoDPI güncel.", "AutoDPI is up to date."));
+    else show(u.latest ? T("Sürüm " + u.latest + " hazır.", "Version " + u.latest + " is out.") : T("DPIShield güncel.", "DPIShield is up to date."));
   } catch (e) { show(e.message, true); }
   b.disabled = false;
 };
@@ -1127,25 +1127,25 @@ const HOST = [
     note: T("Kapatılmış ya da durmuş servisi başlatır.", "Starts a service that was shut down or has stopped."),
     done: () => T("Servis başlatılıyor.", "The service is starting.") },
   { id: "brake", group: "svc", danger: true, path: "/api/tray/brake", sym: "i-shield", color: "red", label: T("Uygula", "Apply"), title: T("Acil fren: ağı eski hâline getir", "Emergency brake: put the network back"),
-    note: T("İnternetiniz AutoDPI yüzünden çalışmıyorsa bunu kullanın: AutoDPI durdurulur ve ağ ayarlarınız (DNS) eski hâline getirilir.", "Use this when your internet does not work because of AutoDPI: it is stopped and your network settings (DNS) are put back."),
-    confirm: T("Acil fren uygulansın mı? AutoDPI durdurulur ve ağ ayarlarınız (DNS) eski hâline getirilir.", "Apply the emergency brake? AutoDPI is stopped and your network settings (DNS) are put back."),
+    note: T("İnternetiniz DPIShield yüzünden çalışmıyorsa bunu kullanın: DPIShield durdurulur ve ağ ayarlarınız (DNS) eski hâline getirilir.", "Use this when your internet does not work because of DPIShield: it is stopped and your network settings (DNS) are put back."),
+    confirm: T("Acil fren uygulansın mı? DPIShield durdurulur ve ağ ayarlarınız (DNS) eski hâline getirilir.", "Apply the emergency brake? DPIShield is stopped and your network settings (DNS) are put back."),
     done: () => T("Ağ ayarları eski hâline getirildi; servis durduruldu.", "The network settings were put back; the service was stopped.") },
-  { id: "uninstall", group: "svc", danger: true, sym: "i-trash", color: "red", label: T("Kaldır…", "Remove…"), title: T("AutoDPI'ı kaldır", "Remove AutoDPI"),
+  { id: "uninstall", group: "svc", danger: true, sym: "i-trash", color: "red", label: T("Kaldır…", "Remove…"), title: T("DPIShield'i kaldır", "Remove DPIShield"),
     note: T("Servis durdurulur ve kaldırılır; ağ ayarlarınız eski hâline döner. Listeler, günlükler ve ayarlar saklanabilir ya da silinebilir.", "The service is stopped and removed; your network settings go back to what they were. The lists, the logs and the settings can be kept or deleted."),
     choices: [["uninstall", T("Listeler kalsın", "Keep the lists")], ["uninstall-purge", T("Her şeyi sil", "Delete everything")]],
     confirm: (how) => how === "uninstall-purge"
-      ? T("AutoDPI ve bütün verileri (listeler, günlükler, ayarlar) silinsin mi? Bu geri alınamaz.", "Remove AutoDPI and all its data (lists, logs, settings)? This cannot be undone.")
-      : T("AutoDPI kaldırılsın mı? Listeler, günlükler ve ayarlar kalır.", "Remove AutoDPI? The lists, the logs and the settings stay."),
+      ? T("DPIShield ve bütün verileri (listeler, günlükler, ayarlar) silinsin mi? Bu geri alınamaz.", "Remove DPIShield and all its data (lists, logs, settings)? This cannot be undone.")
+      : T("DPIShield kaldırılsın mı? Listeler, günlükler ve ayarlar kalır.", "Remove DPIShield? The lists, the logs and the settings stay."),
     run: async (how) => {
       try { await api("POST", "/api/tray/" + how); }
       catch (e) {
         // The removal can end this page's own server before it answers (the
         // app that serves it is removed too): not an error to show in red.
         if (e.kind !== "gone") throw e;
-        return T("AutoDPI kaldırılıyor; bu sayfayı kapatabilirsiniz.", "AutoDPI is being removed; you can close this page.");
+        return T("DPIShield kaldırılıyor; bu sayfayı kapatabilirsiniz.", "DPIShield is being removed; you can close this page.");
       }
       showHost({}); // nothing left to start, brake or remove
-      return how === "uninstall-purge" ? T("AutoDPI ve bütün verileri kaldırıldı.", "AutoDPI and all its data were removed.") : T("AutoDPI kaldırıldı.", "AutoDPI was removed.");
+      return how === "uninstall-purge" ? T("DPIShield ve bütün verileri kaldırıldı.", "DPIShield and all its data were removed.") : T("DPIShield kaldırıldı.", "DPIShield was removed.");
     } },
 ];
 
@@ -1200,11 +1200,11 @@ function showChecks(checks) {
   $("doctorcard").scrollIntoView({ block: "nearest" });
 }
 
-// GoodbyeDPI and zapret (Windows): AutoDPI cannot work next to them. Looked
+// GoodbyeDPI and zapret (Windows): DPIShield cannot work next to them. Looked
 // for now; when one runs, the page offers to stop it (administrator).
 const CONFLICT = {
   id: "conflict", group: "svc", path: "/api/conflict", sym: "i-shield", color: "red", label: T("Denetle", "Check"), title: T("GoodbyeDPI ve zapret", "GoodbyeDPI and zapret"),
-  note: T("AutoDPI bunlardan biri açıkken çalışamaz, kapanmasını bekler. Açık olan varsa buradan durdurulur.", "AutoDPI cannot work while one of them runs and waits for it to close. One that runs can be stopped here."),
+  note: T("DPIShield bunlardan biri açıkken çalışamaz, kapanmasını bekler. Açık olan varsa buradan durdurulur.", "DPIShield cannot work while one of them runs and waits for it to close. One that runs can be stopped here."),
   // The look and, when one runs, the stop: one action, so the button stays
   // off until the permission prompt has been answered.
   run: async () => {
@@ -1214,7 +1214,7 @@ const CONFLICT = {
       r.name + " is running. Stop it? If it is set up as a Windows service it will not start at boot either. Administrator permission is asked."))) return T(r.name + " çalışıyor.", r.name + " is running.");
     msg(T("Durduruluyor… (yönetici izni penceresini onaylayın)", "Stopping… (approve the permission prompt)"), false, true);
     const s = await api("POST", "/api/conflict/stop");
-    return s.name ? T(s.name + " hâlâ çalışıyor; penceresini elle kapatın.", s.name + " is still running; close its window by hand.") : T("Durduruldu. AutoDPI birkaç saniye içinde devreye girer.", "Stopped. AutoDPI takes over within a few seconds.");
+    return s.name ? T(s.name + " hâlâ çalışıyor; penceresini elle kapatın.", s.name + " is still running; close its window by hand.") : T("Durduruldu. DPIShield birkaç saniye içinde devreye girer.", "Stopped. DPIShield takes over within a few seconds.");
   },
 };
 

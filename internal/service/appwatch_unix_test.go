@@ -28,7 +28,7 @@ func watchFixture(t *testing.T) (w *appWatch, there *bool) {
 	}, &on
 }
 
-// The app in the Trash is not a removed AutoDPI: the service notices and
+// The app in the Trash is not a removed DPIShield: the service notices and
 // asks. Not at once (replacing the app takes it away for a moment), not for
 // an install that never had the app, once per time it goes, and again later
 // when nobody was there to answer.

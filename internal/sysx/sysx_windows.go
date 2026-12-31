@@ -505,7 +505,7 @@ func ForeignSingBox(dir string) bool {
 
 // KillByPath terminates every process whose image is one of paths (compared
 // case-insensitively, as NTFS does), except this one: the tray app can be
-// what removes AutoDPI. It reports the paths that matched.
+// what removes DPIShield. It reports the paths that matched.
 func KillByPath(paths ...string) []string {
 	want := map[string]string{}
 	for _, p := range paths {

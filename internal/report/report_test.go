@@ -102,15 +102,15 @@ func TestWhereAReportGoes(t *testing.T) {
 func TestHomeFoldersLoseTheUserName(t *testing.T) {
 	in := "Service File Name:  C:\\Users\\Ayşe Yılmaz\\AppData\\Local\\sing-box\\WinDivert64.sys\n" +
 		"log-file c:\\users\\mehmet\\Downloads\\deneme.log\n" +
-		"app /Users/ada/Applications/AutoDPI.app\n" +
-		"plain C:\\ProgramData\\AutoDPI\\config.json\n" +
+		"app /Users/ada/Applications/DPIShield.app\n" +
+		"plain C:\\ProgramData\\DPIShield\\config.json\n" +
 		`quoted path="C:\\Users\\Ayşe\\Downloads\\x\\deneme.log"` + "\n" +
 		"apostrophe C:\\Users\\O'Brien\\AppData and 'C:\\Users\\ada' is kept apart\n" +
 		"slashes c:/users/ayşe/Downloads and c:/users/O'Brien/x and C:\\Users\\ayşe/Downloads\n"
 	want := "Service File Name:  C:\\Users\\<user>\\AppData\\Local\\sing-box\\WinDivert64.sys\n" +
 		"log-file c:\\users\\<user>\\Downloads\\deneme.log\n" +
-		"app /Users/<user>/Applications/AutoDPI.app\n" +
-		"plain C:\\ProgramData\\AutoDPI\\config.json\n" +
+		"app /Users/<user>/Applications/DPIShield.app\n" +
+		"plain C:\\ProgramData\\DPIShield\\config.json\n" +
 		`quoted path="C:\\Users\\<user>\\Downloads\\x\\deneme.log"` + "\n" +
 		"apostrophe C:\\Users\\<user>\\AppData and 'C:\\Users\\<user>' is kept apart\n" +
 		"slashes c:/users/<user>/Downloads and c:/users/<user>/x and C:\\Users\\<user>/Downloads\n"

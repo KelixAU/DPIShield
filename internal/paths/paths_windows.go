@@ -6,8 +6,8 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// ServiceName is the Windows service (sc.exe query AutoDPI).
-const ServiceName = "AutoDPI"
+// ServiceName is the Windows service (sc.exe query DPIShield).
+const ServiceName = "DPIShield"
 
 const exeSuffix = ".exe"
 
@@ -25,13 +25,13 @@ func programData() string {
 	return `C:\ProgramData`
 }
 
-// systemDefault keeps everything under %ProgramData%\AutoDPI, the
+// systemDefault keeps everything under %ProgramData%\DPIShield, the
 // Windows counterpart of /Library/Application Support. The control socket
 // is an AF_UNIX socket (Windows 10 1803+) in its own protected sub-directory
 // (ctl): the socket's DACL cannot be trusted alone, the directory's owner and
 // DACL are what keeps other users from swapping it. The log lives in the root
 // because there is no /var/log.
 func systemDefault() Set {
-	root := filepath.Join(programData(), "AutoDPI")
+	root := filepath.Join(programData(), "DPIShield")
 	return under(root, filepath.Join(root, "ctl", "ctl.sock"), filepath.Join(root, "autodpi.log"))
 }

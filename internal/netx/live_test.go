@@ -23,7 +23,7 @@ func TestServersWeNameAnswerLive(t *testing.T) {
 			continue
 		}
 		// The network's name: Quad9 does not always get this record, and
-		// AutoDPI does without it.
+		// DPIShield does without it.
 		t.Logf("%s: %v %.40q %v", s, ips, txt, terr)
 	}
 }

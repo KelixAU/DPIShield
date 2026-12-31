@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 
 /// This copy is leaving because another one runs: that one shows its panel,
-/// as the user opened AutoDPI. Not at login, where two starts (the login
+/// as the user opened DPIShield. Not at login, where two starts (the login
 /// entry and "Open at Login") would otherwise bring up a panel unasked.
 func askForThePanel() {
     if MainActor.assumeIsolated({ MainWindow.startedAtLogin(arguments: cliArgs) }) { return }
@@ -13,14 +13,14 @@ func askForThePanel() {
 let cliArgs = Array(CommandLine.arguments.dropFirst())
 if MainActor.assumeIsolated({ DevTools.run(cliArgs) }) { exit(0) }
 
-// --problem: the service started this copy because AutoDPI is in an error
+// --problem: the service started this copy because DPIShield is in an error
 // and the icon was hidden (or the app quit). It shows the icon until the
 // error is over and then quits; it changes no setting, and a copy that runs
 // already is enough.
 let problemMode = cliArgs.contains("--problem")
 
 // "Hide the icon, keep running": the login entry leaves it hidden; opening
-// AutoDPI by hand brings it back. For --problem the hidden mark stays: the
+// DPIShield by hand brings it back. For --problem the hidden mark stays: the
 // icon goes again once the error is over.
 if !problemMode {
     if MainActor.assumeIsolated({ MainWindow.startedAtLogin(arguments: cliArgs) }) {
@@ -31,7 +31,7 @@ if !problemMode {
 }
 
 // One menu bar item is enough. Three cases when another copy is running:
-// - it is an older version (a newer AutoDPI was put beside it, "Keep Both"
+// - it is an older version (a newer DPIShield was put beside it, "Keep Both"
 //   in Finder, or opened from the disk image): this one takes its place, or
 //   the user would go on looking at the old one;
 // - it is on its way out (an install started from a copy elsewhere opens
@@ -81,12 +81,12 @@ if let bid = Bundle.main.bundleIdentifier {
 // The check above sees only copies that have already registered with macOS,
 // which an app does once it is running. Two copies started in the same moment
 // (the login entry runs the program itself, and the user may also have
-// AutoDPI under "Open at Login") would each miss the other: a lock that only
+// DPIShield under "Open at Login") would each miss the other: a lock that only
 // one process can hold settles it. Held for as long as this copy runs.
 var instanceLock: Int32 = -1
 do {
     let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
-        .appendingPathComponent("com.autodpi.menubar", isDirectory: true)
+        .appendingPathComponent("com.kelixau.dpishield.menubar", isDirectory: true)
     if let dir {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         instanceLock = open(dir.appendingPathComponent("instance.lock").path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
@@ -114,4 +114,4 @@ intSource.resume()
 MainActor.assumeIsolated { AppStore.shared.problemMode = problemMode }
 MainActor.assumeIsolated { AppStore.shared.start() }
 MainActor.assumeIsolated { MainWindow.shared.arm(arguments: cliArgs) }
-AutoDPIApp.main()
+DPIShieldApp.main()

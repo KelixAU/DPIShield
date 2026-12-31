@@ -14,27 +14,27 @@ import (
 )
 
 // An app put into place keeps the times it was built with: Finder compares
-// them when a newer AutoDPI is dragged over it, and a copy carrying the time
+// them when a newer DPIShield is dragged over it, and a copy carrying the time
 // of the install made the installed one look "newer".
 func TestReplaceTreeKeepsModificationTimes(t *testing.T) {
 	root := t.TempDir()
-	src := filepath.Join(root, "src", "AutoDPI.app")
+	src := filepath.Join(root, "src", "DPIShield.app")
 	must(t, os.MkdirAll(filepath.Join(src, "Contents", "MacOS"), 0o755))
-	must(t, os.WriteFile(filepath.Join(src, "Contents", "MacOS", "AutoDPI"), []byte("x"), 0o755))
+	must(t, os.WriteFile(filepath.Join(src, "Contents", "MacOS", "DPIShield"), []byte("x"), 0o755))
 	built := time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC)
 	for _, p := range []string{
-		filepath.Join(src, "Contents", "MacOS", "AutoDPI"),
+		filepath.Join(src, "Contents", "MacOS", "DPIShield"),
 		filepath.Join(src, "Contents", "MacOS"),
 		filepath.Join(src, "Contents"),
 		src,
 	} {
 		must(t, os.Chtimes(p, built, built))
 	}
-	dst := filepath.Join(root, "Applications", "AutoDPI.app")
+	dst := filepath.Join(root, "Applications", "DPIShield.app")
 	must(t, os.MkdirAll(filepath.Dir(dst), 0o755))
 	must(t, os.MkdirAll(dst, 0o755)) // an installed copy, replaced
 	must(t, ReplaceTree(paths.Set{Support: filepath.Join(root, "support")}, src, dst, 0))
-	for _, rel := range []string{"", "Contents", "Contents/MacOS", "Contents/MacOS/AutoDPI"} {
+	for _, rel := range []string{"", "Contents", "Contents/MacOS", "Contents/MacOS/DPIShield"} {
 		fi, err := os.Stat(filepath.Join(dst, rel))
 		must(t, err)
 		if !fi.ModTime().Equal(built) {
@@ -51,7 +51,7 @@ func TestUnzipKeepsModificationTimes(t *testing.T) {
 	f, err := os.Create(src)
 	must(t, err)
 	zw := zip.NewWriter(f)
-	for _, name := range []string{"root/", "root/AutoDPI.app/", "root/AutoDPI.app/Contents/", "root/AutoDPI.app/Contents/Info.plist"} {
+	for _, name := range []string{"root/", "root/DPIShield.app/", "root/DPIShield.app/Contents/", "root/DPIShield.app/Contents/Info.plist"} {
 		h := &zip.FileHeader{Name: name, Method: zip.Store, Modified: built}
 		if strings.HasSuffix(name, "/") {
 			h.SetMode(os.ModeDir | 0o755)
@@ -69,7 +69,7 @@ func TestUnzipKeepsModificationTimes(t *testing.T) {
 	must(t, f.Close())
 	out := filepath.Join(dir, "out")
 	must(t, unzip(src, out, "root"))
-	for _, rel := range []string{"AutoDPI.app", "AutoDPI.app/Contents", "AutoDPI.app/Contents/Info.plist"} {
+	for _, rel := range []string{"DPIShield.app", "DPIShield.app/Contents", "DPIShield.app/Contents/Info.plist"} {
 		fi, err := os.Stat(filepath.Join(out, rel))
 		must(t, err)
 		if !fi.ModTime().Equal(built) {

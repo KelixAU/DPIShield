@@ -57,7 +57,7 @@ func TestValidRefusesOtherSpellings(t *testing.T) {
 // The page address goes to ShellExecute and window.open: only GitHub's own
 // https address passes, anything else becomes the tag's page in Repo.
 func TestPickKeepsOnlyAGitHubPage(t *testing.T) {
-	const p = "autodpi-macos-arm64-"
+	const p = "dpishield-macos-arm64-"
 	own := "https://github.com/" + Repo + "/releases/tag/v0.2.0"
 	for raw, want := range map[string]string{
 		"https://github.com/Shuushi0/AutoDPI/releases/tag/v0.2.0": "https://github.com/Shuushi0/AutoDPI/releases/tag/v0.2.0",
@@ -92,7 +92,7 @@ func rel(tag string, draft bool, names ...string) ghRelease {
 }
 
 func TestPickTakesTheNewestCompleteRelease(t *testing.T) {
-	const p = "autodpi-macos-arm64-"
+	const p = "dpishield-macos-arm64-"
 	full := func(v string) []string { return []string{p + v + ".zip", "SHA256SUMS", "SHA256SUMS.sig"} }
 	list := []ghRelease{
 		rel("v0.3.0", true, full("0.3.0")...),                                                   // draft
@@ -158,7 +158,7 @@ func makeZip(t *testing.T, files ...zipFile) []byte {
 
 // serve publishes one release whose SHA256SUMS is signed with key.
 func serve(t *testing.T, archive []byte, key ed25519.PrivateKey, tamper bool) (*httptest.Server, *Release) {
-	const name = "autodpi-macos-arm64-0.2.0.zip"
+	const name = "dpishield-macos-arm64-0.2.0.zip"
 	h := sha256.Sum256(archive)
 	sums := []byte(hex.EncodeToString(h[:]) + "  " + name + "\n")
 	sig := Sign(sums, key)
@@ -188,9 +188,9 @@ func withKey(t *testing.T) ed25519.PrivateKey {
 func TestFetchVerifiesAndUnpacks(t *testing.T) {
 	key := withKey(t)
 	archive := makeZip(t,
-		zipFile{"autodpi-macos-arm64-0.2.0/", "", os.ModeDir | 0o755},
-		zipFile{"autodpi-macos-arm64-0.2.0/autodpi", "bin", 0o755},
-		zipFile{"autodpi-macos-arm64-0.2.0/AutoDPI.app/Contents/Info.plist", "plist", 0o644})
+		zipFile{"dpishield-macos-arm64-0.2.0/", "", os.ModeDir | 0o755},
+		zipFile{"dpishield-macos-arm64-0.2.0/autodpi", "bin", 0o755},
+		zipFile{"dpishield-macos-arm64-0.2.0/DPIShield.app/Contents/Info.plist", "plist", 0o644})
 	srv, r := serve(t, archive, key, false)
 	st, err := Fetch(context.Background(), srv.Client(), r, t.TempDir())
 	if err != nil {
@@ -200,14 +200,14 @@ func TestFetchVerifiesAndUnpacks(t *testing.T) {
 	if err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm()&0o100 == 0) {
 		t.Fatalf("autodpi not unpacked as an executable: %v %v", fi, err)
 	}
-	if b, _ := os.ReadFile(filepath.Join(st.Dir, "AutoDPI.app", "Contents", "Info.plist")); string(b) != "plist" {
+	if b, _ := os.ReadFile(filepath.Join(st.Dir, "DPIShield.app", "Contents", "Info.plist")); string(b) != "plist" {
 		t.Fatal("the app bundle was not unpacked")
 	}
 }
 
 func TestFetchRefusesAChangedArchive(t *testing.T) {
 	key := withKey(t)
-	archive := makeZip(t, zipFile{"autodpi-macos-arm64-0.2.0/autodpi", "bin", 0o755})
+	archive := makeZip(t, zipFile{"dpishield-macos-arm64-0.2.0/autodpi", "bin", 0o755})
 	srv, r := serve(t, archive, key, true)
 	if _, err := Fetch(context.Background(), srv.Client(), r, t.TempDir()); err == nil || !strings.Contains(err.Error(), "SHA-256") {
 		t.Fatalf("err = %v, want a hash mismatch", err)
@@ -217,7 +217,7 @@ func TestFetchRefusesAChangedArchive(t *testing.T) {
 func TestFetchRefusesAnotherKey(t *testing.T) {
 	withKey(t)
 	_, other, _ := ed25519.GenerateKey(rand.Reader)
-	archive := makeZip(t, zipFile{"autodpi-macos-arm64-0.2.0/autodpi", "bin", 0o755})
+	archive := makeZip(t, zipFile{"dpishield-macos-arm64-0.2.0/autodpi", "bin", 0o755})
 	srv, r := serve(t, archive, other, false)
 	if _, err := Fetch(context.Background(), srv.Client(), r, t.TempDir()); err == nil || !strings.Contains(err.Error(), "signature") {
 		t.Fatalf("err = %v, want a signature error", err)
@@ -277,15 +277,15 @@ func fakeInstall(t *testing.T, version string) (paths.Set, Staged) {
 	p := paths.Set{Support: root, Installed: filepath.Join(root, "autodpi")}
 	os.WriteFile(p.Installed, []byte("old"), 0o755)
 	old := AppPath
-	AppPath = filepath.Join(root, "Applications", "AutoDPI.app")
+	AppPath = filepath.Join(root, "Applications", "DPIShield.app")
 	t.Cleanup(func() { AppPath = old })
 	os.MkdirAll(filepath.Join(AppPath, "Contents"), 0o755)
 	os.WriteFile(filepath.Join(AppPath, "Contents", "v"), []byte("old"), 0o644)
 
 	stage := filepath.Join(root, "update", "stage")
-	os.MkdirAll(filepath.Join(stage, "AutoDPI.app", "Contents"), 0o755)
+	os.MkdirAll(filepath.Join(stage, "DPIShield.app", "Contents"), 0o755)
 	os.WriteFile(filepath.Join(stage, "autodpi"), []byte("#!/bin/sh\necho 'autodpi "+version+" (test)'\n"), 0o755)
-	os.WriteFile(filepath.Join(stage, "AutoDPI.app", "Contents", "v"), []byte("new"), 0o644)
+	os.WriteFile(filepath.Join(stage, "DPIShield.app", "Contents", "v"), []byte("new"), 0o644)
 	return p, Staged{Version: "0.2.0", Dir: stage}
 }
 
@@ -544,7 +544,7 @@ func TestASignatureFileThatStallsEndsTheDownload(t *testing.T) {
 	old := stallMax
 	stallMax = 200 * time.Millisecond
 	t.Cleanup(func() { stallMax = old })
-	srv, r := serve(t, makeZip(t, zipFile{"autodpi-macos-arm64-0.2.0/autodpi", "bin", 0o755}), key, false)
+	srv, r := serve(t, makeZip(t, zipFile{"dpishield-macos-arm64-0.2.0/autodpi", "bin", 0o755}), key, false)
 	stuck := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		w.Header().Set("Content-Length", "100")
 		w.Write([]byte("half"))

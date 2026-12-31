@@ -21,7 +21,7 @@ func TestEnsureTrustedDirCreatesLockedDown(t *testing.T) {
 	if !IsRoot() {
 		t.Skip("needs an elevated shell")
 	}
-	dir := filepath.Join(t.TempDir(), "AutoDPI")
+	dir := filepath.Join(t.TempDir(), "DPIShield")
 	if err := EnsureTrustedDir(dir); err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +55,7 @@ func TestEnsureTrustedDirRefusesJunction(t *testing.T) {
 	if err := os.Mkdir(target, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	link := filepath.Join(base, "AutoDPI")
+	link := filepath.Join(base, "DPIShield")
 	if out, err := exec.Command("cmd", "/c", "mklink", "/J", link, target).CombinedOutput(); err != nil {
 		t.Skipf("cannot create a junction: %v: %s", err, out)
 	}
@@ -65,7 +65,7 @@ func TestEnsureTrustedDirRefusesJunction(t *testing.T) {
 }
 
 func TestEnsureTrustedDirRefusesFile(t *testing.T) {
-	f := filepath.Join(t.TempDir(), "AutoDPI")
+	f := filepath.Join(t.TempDir(), "DPIShield")
 	if err := os.WriteFile(f, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestShareConfigLetsSignedInUsersRead(t *testing.T) {
 	if !IsRoot() {
 		t.Skip("needs an elevated shell")
 	}
-	dir := filepath.Join(t.TempDir(), "AutoDPI")
+	dir := filepath.Join(t.TempDir(), "DPIShield")
 	if err := EnsureTrustedDir(dir); err != nil {
 		t.Fatal(err)
 	}

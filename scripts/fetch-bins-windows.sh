@@ -7,8 +7,8 @@
 #             wintun.dll is embedded in the binary, libcronet.dll is not used).
 #             SINGBOX_SOURCE=release falls back to the official release zip
 #             from GitHub (pinned version, checksum-verified).
-#             It has none of AutoDPI's changes (tools/singbox/patches).
-#   ciadpi:   built from the pinned byedpi source with AutoDPI's changes, see
+#             It has none of DPIShield's changes (tools/singbox/patches).
+#   ciadpi:   built from the pinned byedpi source with DPIShield's changes, see
 #             scripts/build-byedpi.sh (needs mingw-w64: brew install mingw-w64)
 # libcronet.dll from the release archive is not needed: sing-box.exe has no
 # static DLL imports and loads it only for the naive outbound, which we never use.
@@ -55,7 +55,7 @@ release)
 *) echo "SINGBOX_SOURCE must be slim or release" >&2; exit 2 ;;
 esac
 
-# byedpi's own release is not used: it lacks AutoDPI's changes.
+# byedpi's own release is not used: it lacks DPIShield's changes.
 scripts/build-byedpi.sh windows "$tmp/ciadpi.exe"
 install -m 755 "$tmp/ciadpi.exe" bin/ciadpi.exe
 

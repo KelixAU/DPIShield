@@ -1,10 +1,10 @@
 #!/bin/bash
-# The disk image people install AutoDPI from on macOS: the app on the left,
+# The disk image people install DPIShield from on macOS: the app on the left,
 # the Applications folder on the right, an arrow between them and one line
 # in each language saying what to do. The app carries the service program
 # and installs it from its own Install button, so nobody opens a Terminal.
-#   scripts/build-dmg.sh [out.dmg]     default: dist/AutoDPI.dmg
-# Needs dist/AutoDPI.app (scripts/build.sh, then scripts/build-app.sh).
+#   scripts/build-dmg.sh [out.dmg]     default: dist/DPIShield.dmg
+# Needs dist/DPIShield.app (scripts/build.sh, then scripts/build-app.sh).
 #
 # The window's look is set by Finder itself (an AppleScript run here), which
 # stores it on the image. That needs a logged-in Mac where this script may
@@ -14,8 +14,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-OUT=${1:-dist/AutoDPI.dmg}
-APP=dist/AutoDPI.app
+OUT=${1:-dist/DPIShield.dmg}
+APP=dist/DPIShield.app
 [ -d "$APP" ] || { echo "no $APP: run scripts/build.sh and scripts/build-app.sh first" >&2; exit 1; }
 [ -x "$APP/Contents/Resources/autodpi" ] || { echo "$APP does not carry the service program (scripts/build.sh, then scripts/build-app.sh)" >&2; exit 1; }
 codesign --verify --strict "$APP"
@@ -35,7 +35,7 @@ if [ "${DMG_PLAIN:-}" = 1 ]; then
     mkdir "$WORK/stage"
     cp -R "$APP" "$WORK/stage/"
     ln -s /Applications "$WORK/stage/Applications"
-    hdiutil create -quiet -volname "AutoDPI" -srcfolder "$WORK/stage" -fs HFS+ -format UDZO -imagekey zlib-level=9 "$OUT"
+    hdiutil create -quiet -volname "DPIShield" -srcfolder "$WORK/stage" -fs HFS+ -format UDZO -imagekey zlib-level=9 "$OUT"
     hdiutil verify -quiet "$OUT"
     echo "built $OUT without the window layout (DMG_PLAIN=1) ($(du -h "$OUT" | cut -f1 | tr -d ' '))"
     exit 0
@@ -51,17 +51,17 @@ tiffutil -cathidpicheck "$WORK/bg/background.png" "$WORK/bg/background@2x.png" -
     || { echo "the background did not join:" >&2; cat "$WORK/tiff.log" >&2; exit 1; }
 
 # A writable image first: Finder writes the window's look (.DS_Store) into it.
-# Not while another disk called AutoDPI is mounted: this one would become
-# "AutoDPI 1", and the background's place recorded in the window's look
+# Not while another disk called DPIShield is mounted: this one would become
+# "DPIShield 1", and the background's place recorded in the window's look
 # would name that path.
-if [ -e /Volumes/AutoDPI ]; then
-    echo "a disk called AutoDPI is mounted (/Volumes/AutoDPI): eject it first" >&2
+if [ -e /Volumes/DPIShield ]; then
+    echo "a disk called DPIShield is mounted (/Volumes/DPIShield): eject it first" >&2
     exit 1
 fi
 # Opening the disk in Finder also leaves the usual traces of any opened disk
 # on this Mac (its desktop position, the recent folders list): harmless.
 echo "• layout"
-hdiutil create -quiet -size 96m -fs HFS+ -volname "AutoDPI" "$WORK/rw.dmg"
+hdiutil create -quiet -size 96m -fs HFS+ -volname "DPIShield" "$WORK/rw.dmg"
 # The mount point is read back: Finder knows the disk by its name.
 MNT=$(hdiutil attach -readwrite -noverify -noautoopen "$WORK/rw.dmg" 2>"$WORK/attach.err" | awk -F'\t' '/\/Volumes\//{print $NF; exit}') || MNT=""
 if [ -z "$MNT" ] || [ ! -d "$MNT" ]; then
@@ -69,10 +69,10 @@ if [ -z "$MNT" ] || [ ! -d "$MNT" ]; then
     cat "$WORK/attach.err" >&2
     # Half mounted all the same: the exit trap detaches it (the name is free,
     # see above, so it can only be this image).
-    [ -d /Volumes/AutoDPI ] && MNT=/Volumes/AutoDPI
+    [ -d /Volumes/DPIShield ] && MNT=/Volumes/DPIShield
     exit 1
 fi
-ditto "$APP" "$MNT/AutoDPI.app"
+ditto "$APP" "$MNT/DPIShield.app"
 ln -s /Applications "$MNT/Applications"
 mkdir "$MNT/.background"
 cp "$WORK/bg/background.tiff" "$MNT/.background/background.tiff"
@@ -98,7 +98,7 @@ on run argv
             set icon size of o to 112
             set text size of o to 13
             set background picture of o to file ".background:background.tiff"
-            set position of item "AutoDPI.app" to {150, 170}
+            set position of item "DPIShield.app" to {150, 170}
             set position of item "Applications" to {450, 170}
             update without registering applications
             delay 1

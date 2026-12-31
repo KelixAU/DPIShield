@@ -88,7 +88,7 @@ struct DaemonStatus: Decodable, Equatable {
     /// Seconds left of a five-minute trial (daemon --for); 0 for the service.
     var trialLeft: Int = 0
     var warp: WarpInfo?
-    /// The ECH engine is on: AutoDPI needs no proxy of its own, so the
+    /// The ECH engine is on: DPIShield needs no proxy of its own, so the
     /// "system proxy is on" card stays away.
     var ech: Bool = false
 
@@ -257,7 +257,7 @@ enum DaemonError: Error, Equatable {
     var message: String {
         switch self {
         case .notRunning: return loc("Servis çalışmıyor", "The service is not running")
-        case .denied: return loc("Bu hesap AutoDPI'ı yönetemez", "This account cannot manage AutoDPI")
+        case .denied: return loc("Bu hesap DPIShield'i yönetemez", "This account cannot manage DPIShield")
         case .io(let s): return loc("Bağlantı hatası: \(s)", "Connection error: \(s)")
         case .busy: return loc("Servis şu an meşgul; biraz sonra yeniden deneyin", "The service is busy right now; try again in a moment")
         case .daemon(let s): return s
@@ -268,7 +268,7 @@ enum DaemonError: Error, Equatable {
     var detail: String {
         switch self {
         case .notRunning(let p): return loc("Soket bulunamadı: \(p)", "Socket not found: \(p)")
-        case .denied: return loc("AutoDPI bu Mac'te bütün hesaplar için çalışır. Durumunu yalnızca yönetici hesapları görebilir ve değiştirebilir.", "AutoDPI works for every account on this Mac. Only administrator accounts can see its state and change it.")
+        case .denied: return loc("DPIShield bu Mac'te bütün hesaplar için çalışır. Durumunu yalnızca yönetici hesapları görebilir ve değiştirebilir.", "DPIShield works for every account on this Mac. Only administrator accounts can see its state and change it.")
         // As the settings page says it; the reason is in the message, and
         // .busy's own text is the service's, in English whatever the app is in.
         case .io, .busy: return loc("Servis çalışıyor ama yanıtı gecikiyor; kendiliğinden yeniden denenecek.", "The service runs but its answer is late; this is tried again by itself.")
@@ -289,7 +289,7 @@ struct DaemonClient {
         if let home = ProcessInfo.processInfo.environment["AUTODPI_HOME"], !home.isEmpty {
             return (home as NSString).appendingPathComponent("ctl.sock")
         }
-        return "/var/run/autodpi.sock"
+        return "/var/run/dpishield.sock"
     }
 
     static let shared = DaemonClient(socketPath: defaultSocketPath())
@@ -416,7 +416,7 @@ struct DaemonClient {
 
 /// The system proxy, when it points at this Mac: a tool such as SpoofDPI
 /// sets it, and when the tool is gone (or quit without putting it back) no
-/// site opens, with AutoDPI or without it. alive: something answers there.
+/// site opens, with DPIShield or without it. alive: something answers there.
 struct LocalProxy: Equatable {
     var host: String
     var port: Int

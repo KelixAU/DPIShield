@@ -8,8 +8,8 @@
 #             proxy (checked against go.sum / sum.golang.org).
 #             SINGBOX_SOURCE=release falls back to the official release binary
 #             from GitHub (full feature set, pinned version, checksum-verified).
-#             It has none of AutoDPI's changes (tools/singbox/patches).
-#   ciadpi:   built from the pinned byedpi source with AutoDPI's changes,
+#             It has none of DPIShield's changes (tools/singbox/patches).
+#   ciadpi:   built from the pinned byedpi source with DPIShield's changes,
 #             see scripts/build-byedpi.sh (byedpi ships no macOS binary)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -36,7 +36,7 @@ release)
 *) echo "SINGBOX_SOURCE must be slim or release" >&2; exit 2 ;;
 esac
 
-# ciadpi (byedpi): built from the pinned upstream source with AutoDPI's
+# ciadpi (byedpi): built from the pinned upstream source with DPIShield's
 # changes (tools/byedpi/patches), see scripts/build-byedpi.sh.
 scripts/build-byedpi.sh darwin "$tmp/ciadpi"
 install -m 755 "$tmp/ciadpi" bin/ciadpi

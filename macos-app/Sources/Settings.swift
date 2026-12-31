@@ -41,13 +41,13 @@ final class SettingsLauncher: ObservableObject {
         var candidates: [String] = []
         if let b = env["AUTODPI_BIN"], !b.isEmpty { candidates.append(b) }
         candidates += [
-            "/Library/Application Support/AutoDPI/autodpi",
+            "/Library/Application Support/DPIShield/autodpi",
             "/usr/local/bin/autodpi",
             "/opt/homebrew/bin/autodpi",
             // A five-minute trial's copy (AppStore.startTrial), before any install.
-            "/Library/Application Support/AutoDPI/trial/autodpi",
+            "/Library/Application Support/DPIShield/trial/autodpi",
         ]
-        // Next to the .app (dist/AutoDPI.app beside dist/autodpi) for dev builds.
+        // Next to the .app (dist/DPIShield.app beside dist/autodpi) for dev builds.
         let appDir = (Bundle.main.bundlePath as NSString).deletingLastPathComponent
         candidates.append((appDir as NSString).appendingPathComponent("autodpi"))
         return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }

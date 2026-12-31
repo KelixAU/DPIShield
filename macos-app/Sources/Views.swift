@@ -238,7 +238,7 @@ struct HeaderView: View {
         HStack(spacing: 12) {
             StateBadge(state: store.state)
             VStack(alignment: .leading, spacing: 2) {
-                Text("AutoDPI")
+                Text("DPIShield")
                     .font(.system(size: 15, weight: .semibold))
                 HStack(spacing: 5) {
                     Circle().fill(store.state.color).frame(width: 7, height: 7)
@@ -425,10 +425,10 @@ struct ProxyCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(proxy.alive
-                     ? loc("Tarayıcılar \(proxy.host):\(proxy.port) adresindeki bir programdan geçiyor (SpoofDPI gibi). AutoDPI ile birlikte gerekmez; ikisi aynı işi yapar.",
-                           "Browsers go through a program at \(proxy.host):\(proxy.port) (SpoofDPI, for one). With AutoDPI it is not needed: both do the same job.")
-                     : loc("Ayarlar, \(proxy.host):\(proxy.port) adresinde artık çalışmayan bir programı gösteriyor. Bu yüzden siteler AutoDPI olsa da olmasa da açılmaz.",
-                           "The settings point at \(proxy.host):\(proxy.port), where no program runs any more. Because of that no site opens, with AutoDPI or without it."))
+                     ? loc("Tarayıcılar \(proxy.host):\(proxy.port) adresindeki bir programdan geçiyor (SpoofDPI gibi). DPIShield ile birlikte gerekmez; ikisi aynı işi yapar.",
+                           "Browsers go through a program at \(proxy.host):\(proxy.port) (SpoofDPI, for one). With DPIShield it is not needed: both do the same job.")
+                     : loc("Ayarlar, \(proxy.host):\(proxy.port) adresinde artık çalışmayan bir programı gösteriyor. Bu yüzden siteler DPIShield olsa da olmasa da açılmaz.",
+                           "The settings point at \(proxy.host):\(proxy.port), where no program runs any more. Because of that no site opens, with DPIShield or without it."))
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -508,8 +508,8 @@ struct TrialCard: View {
                             .foregroundStyle(Color.accentColor)
                     }
                 }
-                Text(loc("Süre dolunca AutoDPI kendiliğinden kapanır ve ağ ayarlarınız eski hâline döner. Sürekli kullanmak için Şimdi kur'a basın.",
-                         "When the time is up AutoDPI stops by itself and your network settings go back to what they were. To keep it, press Install Now."))
+                Text(loc("Süre dolunca DPIShield kendiliğinden kapanır ve ağ ayarlarınız eski hâline döner. Sürekli kullanmak için Şimdi kur'a basın.",
+                         "When the time is up DPIShield stops by itself and your network settings go back to what they were. To keep it, press Install Now."))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -556,7 +556,7 @@ struct StarCard: View {
                     .font(.system(size: 15))
                     .foregroundStyle(Color.orange)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(loc("AutoDPI'ı beğendiniz mi?", "Do you like AutoDPI?"))
+                    Text(loc("DPIShield'i beğendiniz mi?", "Do you like DPIShield?"))
                         .font(.system(size: 12.5, weight: .semibold))
                     Text(loc("GitHub'da yıldızlayın; daha çok kişinin bulmasına yardımcı olur.", "Star it on GitHub; it helps more people find it."))
                         .font(.system(size: 11))
@@ -592,7 +592,7 @@ struct StarCard: View {
     }
 }
 
-/// The service that is installed is older than this app (a newer AutoDPI was
+/// The service that is installed is older than this app (a newer DPIShield was
 /// put into Applications by hand, over the old one or beside it): the app
 /// carries the newer service program and offers to put it in.
 struct ServiceUpdateCard: View {
@@ -648,7 +648,7 @@ struct UnreachableCard: View {
                 // Not installed is no error to explain with a socket path: it
                 // is where everyone starts.
                 // The service works, only not for this account to see: no warning.
-                Label(notInstalled ? (store.trialOver ? loc("Deneme bitti", "The trial is over") : loc("AutoDPI henüz kurulmadı", "AutoDPI is not installed yet"))
+                Label(notInstalled ? (store.trialOver ? loc("Deneme bitti", "The trial is over") : loc("DPIShield henüz kurulmadı", "DPIShield is not installed yet"))
                       : store.braked ? loc("Acil fren uygulandı", "The emergency brake was applied") : error.message,
                       systemImage: notInstalled ? "arrow.down.circle.fill" : store.isDenied ? "info.circle.fill" : "exclamationmark.triangle.fill")
                     .font(.system(size: 13, weight: .semibold))
@@ -657,12 +657,12 @@ struct UnreachableCard: View {
                      ? (store.trialStarting != nil
                         ? loc("Deneme başlatılıyor…", "Starting the trial…")
                         : store.trialOver
-                        ? loc("AutoDPI kapandı ve ağ ayarlarınız eski hâline döndü. Sürekli kullanmak için Kur'a basın; yönetici parolanız bir kez sorulur.", "AutoDPI has stopped and your network settings are back to what they were. To keep it, press Install; your administrator password is asked once.")
+                        ? loc("DPIShield kapandı ve ağ ayarlarınız eski hâline döndü. Sürekli kullanmak için Kur'a basın; yönetici parolanız bir kez sorulur.", "DPIShield has stopped and your network settings are back to what they were. To keep it, press Install; your administrator password is asked once.")
                         : store.canInstall
-                        ? loc("Kur'a basın; yönetici parolanız bir kez sorulur. Servis her açılışta kendiliğinden başlar. Parola penceresinde Apple'ın betiği doğrulayamadığı yazabilir: AutoDPI Apple imzalı olmadığı için bu beklenir.", "Press Install; your administrator password is asked once. The service then starts by itself at every boot. The password window may say Apple could not verify the script: that is expected, as AutoDPI is not signed by Apple.")
-                        : loc("Bu kopyada kurulum programı yok. AutoDPI'ı yeniden indirip oradaki uygulamayı açın.", "This copy does not carry the installer. Download AutoDPI again and open the app from there."))
+                        ? loc("Kur'a basın; yönetici parolanız bir kez sorulur. Servis her açılışta kendiliğinden başlar. Parola penceresinde Apple'ın betiği doğrulayamadığı yazabilir: DPIShield Apple imzalı olmadığı için bu beklenir.", "Press Install; your administrator password is asked once. The service then starts by itself at every boot. The password window may say Apple could not verify the script: that is expected, as DPIShield is not signed by Apple.")
+                        : loc("Bu kopyada kurulum programı yok. DPIShield'i yeniden indirip oradaki uygulamayı açın.", "This copy does not carry the installer. Download DPIShield again and open the app from there."))
                      : store.braked
-                     ? loc("AutoDPI durduruldu ve ağ ayarlarınız (DNS) eski hâline getirildi. Yeniden açmak için Servisi başlat'a basın.", "AutoDPI was stopped and your network settings (DNS) were put back. Press Start the service to switch it back on.")
+                     ? loc("DPIShield durduruldu ve ağ ayarlarınız (DNS) eski hâline getirildi. Yeniden açmak için Servisi başlat'a basın.", "DPIShield was stopped and your network settings (DNS) were put back. Press Start the service to switch it back on.")
                      : (stopped
                         ? store.programMissing
                         ? loc("Servisin programı yerinde değil (silinmiş olabilir). Yeniden kur'a basın; yönetici parolanız bir kez sorulur, listeleriniz ve ayarlarınız kalır.", "The service's program is not in its place (it may have been deleted). Press Install again; your administrator password is asked once, your lists and settings stay.")
@@ -964,7 +964,7 @@ struct FooterView: View {
             .opacity(store.serviceInstalled || store.status != nil ? 1 : 0.35)
             .help(store.serviceInstalled || store.status != nil
                   ? loc("Ayrıntılı ayarlar tarayıcıda açılır", "Detailed settings open in the browser")
-                  : loc("Önce AutoDPI'ı kurun", "Install AutoDPI first"))
+                  : loc("Önce DPIShield'i kurun", "Install DPIShield first"))
 
             // Its pane is drawn only while the service answers.
             if store.connectionError?.isUnreachable != true {
@@ -986,7 +986,7 @@ struct FooterView: View {
                 // With no service answering (not installed, after a trial,
                 // after Remove, stopped) there is nothing to shut down, but
                 // the app must still be able to go: it is then a plain Quit.
-                Button(store.quitOnly ? loc("AutoDPI'dan çık", "Quit AutoDPI") : loc("Servisi kapat ve çık", "Shut Down the Service and Quit")) { store.shutdownServiceAndQuit() }
+                Button(store.quitOnly ? loc("DPIShield'den çık", "Quit DPIShield") : loc("Servisi kapat ve çık", "Shut Down the Service and Quit")) { store.shutdownServiceAndQuit() }
                     .disabled(store.busy)
                 Button(loc("Simgeyi gizle, arka planda çalışsın…", "Hide the Icon, Keep Running…")) { store.confirmHide() }
                     .disabled(!store.serviceInstalled)
@@ -995,7 +995,7 @@ struct FooterView: View {
                     .disabled(AppStore.reportProgram == nil || store.busy)
                 Button(loc("Acil fren: ağı eski hâline getir…", "Emergency Brake: Put the Network Back…")) { store.confirmBrake() }
                     .disabled(!store.canBrake || store.busy)
-                Button(loc("AutoDPI'ı kaldır…", "Remove AutoDPI…")) { store.confirmUninstall() }
+                Button(loc("DPIShield'i kaldır…", "Remove DPIShield…")) { store.confirmUninstall() }
                     .disabled(!store.serviceInstalled || store.busy)
             } label: {
                 Image(systemName: "power")
@@ -1006,7 +1006,7 @@ struct FooterView: View {
             .menuIndicator(.hidden)
             .frame(width: 34, height: 30)
             .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.primary.opacity(0.08)))
-            .help(loc("Servisi kapat, simgeyi gizle, destek raporu, acil fren ya da AutoDPI'ı kaldır", "Shut the service down, hide the icon, support report, emergency brake or remove AutoDPI"))
+            .help(loc("Servisi kapat, simgeyi gizle, destek raporu, acil fren ya da DPIShield'i kaldır", "Shut the service down, hide the icon, support report, emergency brake or remove DPIShield"))
         }
         if let s = store.status {
             VStack(spacing: 4) {

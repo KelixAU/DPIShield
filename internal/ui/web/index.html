@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>AutoDPI</title>
+<title>DPIShield</title>
 <link rel="stylesheet" href="style.css?t={{TOKEN}}">
 </head>
 <body class="page st-unknown">
@@ -63,7 +63,7 @@
   <div class="top-in">
     <div class="brand">
       <span class="sbadge sm" aria-hidden="true"><svg><use id="badgeglyph" href="#st-half"/></svg></span>
-      <div class="brand-t"><h1>AutoDPI</h1><div id="badgetext" class="state" role="status" aria-live="polite">[[Bağlanıyor…|Connecting…]]</div></div>
+      <div class="brand-t"><h1>DPIShield</h1><div id="badgetext" class="state" role="status" aria-live="polite">[[Bağlanıyor…|Connecting…]]</div></div>
     </div>
     <nav id="tabs" class="tabs" aria-label="[[Bölümler|Sections]]">
       <a href="#overview" data-tab="overview">[[Genel bakış|Overview]]</a>
@@ -191,7 +191,7 @@
   </article>
   <article id="unopenedcard" class="card s12" hidden>
     <div class="card-h"><h3>[[Açılamayanlar|Did not open]]</h3><span id="u-count" class="aside"></span></div>
-    <p class="hint">[[AutoDPI bu sitelere bağlanmayı denedi; ne doğrudan ne de bir motorla açabildi. Site kapalı olabilir ya da bu ağdaki engel aşılamıyor olabilir. Servis yeniden başlayınca bu liste boşalır.|AutoDPI tried to connect to these sites and could open them neither directly nor through an engine. The site may be down, or the block on this network cannot be got around. The list empties when the service restarts.]]</p>
+    <p class="hint">[[DPIShield bu sitelere bağlanmayı denedi; ne doğrudan ne de bir motorla açabildi. Site kapalı olabilir ya da bu ağdaki engel aşılamıyor olabilir. Servis yeniden başlayınca bu liste boşalır.|DPIShield tried to connect to these sites and could open them neither directly nor through an engine. The site may be down, or the block on this network cannot be got around. The list empties when the service restarts.]]</p>
     <ul id="u-list" class="rows urows"></ul>
   </article>
   <article class="card s12">
@@ -238,7 +238,7 @@
       </article>
       <article class="card">
         <div class="card-h"><span class="ico blue"><svg><use href="#k-update"/></svg></span><h3>[[Güncellemeler|Updates]]</h3></div>
-        <p class="fhelp lead-help">[[Yeni sürüm çıktığında burada ve AutoDPI penceresinde duyurulur; Güncelle'ye bastığınızda kurulur. Kendiliğinden hiçbir şey kurulmaz.|A new version is announced here and in the AutoDPI window, and installed when you press Update. Nothing installs by itself.]]</p>
+        <p class="fhelp lead-help">[[Yeni sürüm çıktığında burada ve DPIShield penceresinde duyurulur; Güncelle'ye bastığınızda kurulur. Kendiliğinden hiçbir şey kurulmaz.|A new version is announced here and in the DPIShield window, and installed when you press Update. Nothing installs by itself.]]</p>
         <div class="field updfield">
           <label for="update_check_hours" class="ftitle">[[Güncellemeleri denetle|Check for updates]] <code>update_check_hours</code></label>
           <select id="update_check_hours">
@@ -292,12 +292,12 @@
           <div class="field">
             <label for="direct_domains" class="ftitle">[[Dokunulmayacak siteler|Sites to leave alone]] <code>direct_domains</code></label>
             <input id="direct_domains" spellcheck="false" autocomplete="off" placeholder="banka.com.tr, obs.okul.edu.tr">
-            <p class="fhelp">[[Bu sitelere ve alt adlarına giden bağlantılar olduğu gibi çıkar: AutoDPI araya girmez, motor denemez, listeye almaz. AutoDPI açıkken düzgün çalışmayan bir site ya da program için (banka, okul portalı, oyun).|Connections to these sites and the names under them go out as they are: AutoDPI does not step in, tries no engine and never lists them. For a site or program that does not work properly while AutoDPI is on (a bank, a school portal, a game).]]</p>
+            <p class="fhelp">[[Bu sitelere ve alt adlarına giden bağlantılar olduğu gibi çıkar: DPIShield araya girmez, motor denemez, listeye almaz. DPIShield açıkken düzgün çalışmayan bir site ya da program için (banka, okul portalı, oyun).|Connections to these sites and the names under them go out as they are: DPIShield does not step in, tries no engine and never lists them. For a site or program that does not work properly while DPIShield is on (a bank, a school portal, a game).]]</p>
           </div>
           <div class="field">
             <label for="doh_servers" class="ftitle">[[DNS sunucuları|DNS servers]] <code>doh_servers</code></label>
             <input id="doh_servers" spellcheck="false" autocomplete="off" placeholder="1.1.1.1, 1.0.0.1">
-            <p class="fhelp">[[AutoDPI açıkken alan adları bu sunuculara şifreli olarak (DoH) sorulur; yalnızca IP adresi yazılır. Boş bırakılırsa 1.1.1.1 ve 1.0.0.1. Örnekler: 9.9.9.9 (Quad9), 8.8.8.8 (Google), 94.140.14.14 (AdGuard). Süzgeçli bir sunucuyu (AdGuard gibi) tek başına yazın: birden çok sunucuda ilk gelen yanıt kullanılır. AutoDPI açıkken sistemin kendi DNS ayarı (yönlendiricideki süzgeç, Pi-hole gibi) kullanılmaz.|While AutoDPI is on, names are asked of these servers, encrypted (DoH); IP addresses only. Left empty: 1.1.1.1 and 1.0.0.1. Examples: 9.9.9.9 (Quad9), 8.8.8.8 (Google), 94.140.14.14 (AdGuard). Enter a filtering server (such as AdGuard) alone: with several servers the first answer is used. While AutoDPI is on, the system's own DNS setting (a filter on the router, a Pi-hole) is not used.]]</p>
+            <p class="fhelp">[[DPIShield açıkken alan adları bu sunuculara şifreli olarak (DoH) sorulur; yalnızca IP adresi yazılır. Boş bırakılırsa 1.1.1.1 ve 1.0.0.1. Örnekler: 9.9.9.9 (Quad9), 8.8.8.8 (Google), 94.140.14.14 (AdGuard). Süzgeçli bir sunucuyu (AdGuard gibi) tek başına yazın: birden çok sunucuda ilk gelen yanıt kullanılır. DPIShield açıkken sistemin kendi DNS ayarı (yönlendiricideki süzgeç, Pi-hole gibi) kullanılmaz.|While DPIShield is on, names are asked of these servers, encrypted (DoH); IP addresses only. Left empty: 1.1.1.1 and 1.0.0.1. Examples: 9.9.9.9 (Quad9), 8.8.8.8 (Google), 94.140.14.14 (AdGuard). Enter a filtering server (such as AdGuard) alone: with several servers the first answer is used. While DPIShield is on, the system's own DNS setting (a filter on the router, a Pi-hole) is not used.]]</p>
           </div>
         </div>
       </article>
@@ -305,7 +305,7 @@
         <div class="card-h"><span class="ico green"><svg><use href="#i-shield"/></svg></span><h3>[[Seçenekler|Options]]</h3></div>
         <label class="swrow"><span class="t"><b>[[DNS devralma|DNS takeover]]</b><small>[[Yakalama açıkken sistemin DNS'i 1.1.1.1'e yönlenir.|While the capture is up the system resolver points at 1.1.1.1.]] <code>dns_takeover</code></small></span><input id="dns_takeover" type="checkbox" class="sw-in"><span class="track" aria-hidden="true"></span></label>
         <label class="swrow"><span class="t"><b>[[QUIC engelle|Block QUIC]]</b><small>[[Listedeki sitelere QUIC (UDP/443) reddedilir; uygulamalar motorların çalıştığı TCP'ye düşer.|QUIC (UDP/443) to listed sites is refused, so their apps fall back to TCP, where the engines work.]] <code>block_quic</code></small></span><input id="block_quic" type="checkbox" class="sw-in"><span class="track" aria-hidden="true"></span></label>
-        <label class="swrow"><span class="t"><b>[[ECH'yi etkinleştir|Enable ECH]]</b><small>[[TLS bağlantıları AutoDPI'nin kendi ECH motorundan geçer: site anahtar yayımlıyorsa sunucu adı şifrelenir, yayımlamıyorsa bağlantı olduğu gibi geçer. Hemen uygulanır; Kaydet'e basmak ve parola gerekmez. Yerel sertifika bir kez güvenilir yapılır, AutoDPI kaldırılırken silinir.|TLS goes through AutoDPI's own ECH engine: the server name is encrypted where the site publishes a key, and the connection passes through as it is where it does not. Applies at once; no Save and no password. The local certificate is trusted once and removed when AutoDPI is uninstalled.]] <code>ech</code></small></span><input id="ech" type="checkbox" class="sw-in"><span class="track" aria-hidden="true"></span></label>
+        <label class="swrow"><span class="t"><b>[[ECH'yi etkinleştir|Enable ECH]]</b><small>[[TLS bağlantıları DPIShield'nin kendi ECH motorundan geçer: site anahtar yayımlıyorsa sunucu adı şifrelenir, yayımlamıyorsa bağlantı olduğu gibi geçer. Hemen uygulanır; Kaydet'e basmak ve parola gerekmez. Yerel sertifika bir kez güvenilir yapılır, DPIShield kaldırılırken silinir.|TLS goes through DPIShield's own ECH engine: the server name is encrypted where the site publishes a key, and the connection passes through as it is where it does not. Applies at once; no Save and no password. The local certificate is trusted once and removed when DPIShield is uninstalled.]] <code>ech</code></small></span><input id="ech" type="checkbox" class="sw-in"><span class="track" aria-hidden="true"></span></label>
         <div class="field">
           <label for="ech_resolver" class="ftitle">[[ECH için çözümleyici|Resolver for ECH]] <code>ech_resolver</code></label>
           <input id="ech_resolver" spellcheck="false" autocomplete="off" placeholder="freedns">
@@ -365,21 +365,22 @@
   <div class="vh"><h2 id="h-coffee">[[Kahve ısmarla|Buy me a coffee]]</h2></div>
   <article class="card s12">
     <div class="card-h"><span class="ico orange"><svg><use href="#i-star"/></svg></span><h3>[[Beğendiniz mi?|Do you like it?]]</h3></div>
-    <p class="coffee-lead">[[AutoDPI'ı GitHub'da yıldızlayın; daha çok kişinin bulmasına yardımcı olur. Ücretsizdir, GitHub hesabı gerekir. Açılan sayfada sağ üstteki Star düğmesine basın.|Star AutoDPI on GitHub; it helps more people find it. It is free and needs a GitHub account. Press the Star button at the top right of the page that opens.]]</p>
+    <p class="coffee-lead">[[DPIShield'i GitHub'da yıldızlayın; daha çok kişinin bulmasına yardımcı olur. Ücretsizdir, GitHub hesabı gerekir. Açılan sayfada sağ üstteki Star düğmesine basın.|Star DPIShield on GitHub; it helps more people find it. It is free and needs a GitHub account. Press the Star button at the top right of the page that opens.]]</p>
     <a class="btn primary" href="{{REPO}}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-star"/></svg>[[GitHub'da yıldızla|Star on GitHub]]</a>
   </article>
   <article class="card s6">
-    <div class="card-h"><span class="ico red"><svg><use href="#i-heart"/></svg></span><h3>GitHub Sponsors</h3></div>
-    <p class="coffee-lead">[[AutoDPI ücretsiz ve öyle kalacak. İşinize yaradıysa ve sürmesine katkı vermek isterseniz bir kahve ısmarlayabilirsiniz.|AutoDPI is free and stays free. If it is useful to you and you want to help keep it going, you can buy me a coffee.]]</p>
+    <div class="card-h"><span class="ico red"><svg><use href="#i-heart"/></svg></span><h3>GitHub Sponsors · AutoDPI</h3></div>
+    <p class="coffee-lead">[[DPIShield, AutoDPI üzerine kurulu. AutoDPI'nın yazarı onu sürdürüyor; destek olmak isterseniz yeri burası.|DPIShield is built on AutoDPI, whose author keeps that project going. This is where you can support him.]]</p>
     <a class="btn primary" href="{{SPONSORS}}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-heart"/></svg>[[GitHub Sponsors'ta destek ol|Sponsor on GitHub]]</a>
   </article>
+  {{MINE_CARD}}
   <article class="card s6">
-    <div class="card-h"><span class="ico orange"><svg><use href="#i-coin"/></svg></span><h3>[[Kripto|Crypto]]</h3></div>
+    <div class="card-h"><span class="ico orange"><svg><use href="#i-coin"/></svg></span><h3>[[Kripto · AutoDPI|Crypto · AutoDPI]]</h3></div>
     <ul class="mlist">
       <li data-addr="{{BTC}}"><span class="qrbox">{{BTC_QR}}</span><div class="t"><b>Bitcoin (BTC)</b><small>[[Yalnızca Bitcoin ağı|Bitcoin network only]]</small><code class="addr">{{BTC}}</code></div><button type="button" class="btn sm" data-copy aria-label="[[Bitcoin adresini kopyala|Copy the Bitcoin address]]"><svg aria-hidden="true"><use href="#i-copy"/></svg>[[Kopyala|Copy]]</button></li>
       <li data-addr="{{USDT}}"><span class="qrbox">{{USDT_QR}}</span><div class="t"><b>Tether (USDT)</b><small>[[Yalnızca TRON (TRC-20) ağı|TRON (TRC-20) network only]]</small><code class="addr">{{USDT}}</code></div><button type="button" class="btn sm" data-copy aria-label="[[USDT adresini kopyala|Copy the USDT address]]"><svg aria-hidden="true"><use href="#i-copy"/></svg>[[Kopyala|Copy]]</button></li>
     </ul>
-    <div class="card-f">[[Başka bir ağdan gönderilen para kaybolur.|Coins sent over another network are lost.]]</div>
+    <div class="card-f">[[Bu adresler AutoDPI'nın yazarınındır. Başka bir ağdan gönderilen para kaybolur.|These addresses belong to AutoDPI's author. Coins sent over another network are lost.]]</div>
   </article>
 </section>
 
@@ -390,7 +391,7 @@
   <span id="msgtext"></span>
   <button id="msgclose" type="button" class="x" aria-label="[[Kapat|Close]]"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
 </div>
-<footer class="foot">AutoDPI <span id="f-version"></span> &middot; [[yerel ayar sayfası|local settings page]] &middot; [[yalnızca bu bilgisayardan erişilir|reachable from this computer only]]</footer>
+<footer class="foot">DPIShield <span id="f-version"></span> &middot; [[yerel ayar sayfası|local settings page]] &middot; [[yalnızca bu bilgisayardan erişilir|reachable from this computer only]]</footer>
 <script src="common.js?t={{TOKEN}}"></script>
 <script src="app.js?t={{TOKEN}}"></script>
 </body>

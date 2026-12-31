@@ -74,7 +74,7 @@ type Status struct {
 	// Warp is Cloudflare WARP as the last engine: the apps' WARP row.
 	Warp *WarpStatus `json:"warp,omitempty"`
 	// ECH is the ECH engine being on: the apps keep their "system proxy is
-	// on" card out of the way then, since AutoDPI needs no proxy of its own.
+	// on" card out of the way then, since DPIShield needs no proxy of its own.
 	ECH bool `json:"ech,omitempty"`
 }
 

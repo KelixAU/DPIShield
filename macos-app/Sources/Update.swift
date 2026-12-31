@@ -112,18 +112,18 @@ enum UpdateFollower {
         let seen = d.string(forKey: seenKey) ?? ""
         if !st.version.isEmpty, st.version != seen {
             if !seen.isEmpty, AppVersion.isNewer(st.version, than: seen) {
-                notify(loc("AutoDPI güncellendi", "AutoDPI was updated"), loc("Sürüm \(st.version) çalışıyor.", "Version \(st.version) is running."))
+                notify(loc("DPIShield güncellendi", "DPIShield was updated"), loc("Sürüm \(st.version) çalışıyor.", "Version \(st.version) is running."))
             }
             d.set(st.version, forKey: seenKey)
         }
         // A version that was announced and then did not install, or was taken
-        // back, is news again: the last word was "AutoDPI was updated".
+        // back, is news again: the last word was "DPIShield was updated".
         if let u = st.update, !u.latest.isEmpty, !u.skipped,
            case let news = u.failed ? u.latest + " failed" : u.latest, news != d.string(forKey: announcedKey) {
             if u.failed {
-                notify(u.rolledBack ? loc("AutoDPI \(u.latest) geri alındı", "AutoDPI \(u.latest) was taken back") : loc("AutoDPI \(u.latest) kurulamadı", "AutoDPI \(u.latest) did not install"), loc("Kurulu sürüm çalışmaya devam ediyor. Ayrıntı menü çubuğundaki AutoDPI'da.", "The installed version keeps running. The details are in AutoDPI in the menu bar."))
+                notify(u.rolledBack ? loc("DPIShield \(u.latest) geri alındı", "DPIShield \(u.latest) was taken back") : loc("DPIShield \(u.latest) kurulamadı", "DPIShield \(u.latest) did not install"), loc("Kurulu sürüm çalışmaya devam ediyor. Ayrıntı menü çubuğundaki DPIShield'de.", "The installed version keeps running. The details are in DPIShield in the menu bar."))
             } else {
-                notify(loc("AutoDPI \(u.latest) hazır", "AutoDPI \(u.latest) is out"), loc("Kurmak için menü çubuğundaki AutoDPI'ı açın.", "Open AutoDPI in the menu bar to install it."))
+                notify(loc("DPIShield \(u.latest) hazır", "DPIShield \(u.latest) is out"), loc("Kurmak için menü çubuğundaki DPIShield'i açın.", "Open DPIShield in the menu bar to install it."))
             }
             d.set(news, forKey: announcedKey)
         }

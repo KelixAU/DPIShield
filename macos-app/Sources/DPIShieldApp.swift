@@ -5,7 +5,7 @@ extension AppStore {
     static let shared = AppStore()
 }
 
-/// Opening AutoDPI while it runs (a double-click in Finder or Launchpad)
+/// Opening DPIShield while it runs (a double-click in Finder or Launchpad)
 /// starts no second copy: macOS hands the running one a "reopen" instead,
 /// and without this nothing at all appeared.
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -18,7 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-struct AutoDPIApp: App {
+struct DPIShieldApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @ObservedObject private var store = AppStore.shared
     @ObservedObject private var settings = SettingsLauncher.shared

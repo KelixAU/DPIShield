@@ -347,7 +347,7 @@ func runDaemon(args []string) {
 	if *logFile != "" {
 		logFiles = []string{*logFile, *logFile + ".1"}
 		if runtime.GOOS == "darwin" {
-			logFiles = append(logFiles, "/var/log/autodpi.crash.log") // = launchd.CrashLog (that package is macOS only)
+			logFiles = append(logFiles, "/var/log/dpishield.crash.log") // = launchd.CrashLog (that package is macOS only)
 		}
 		rot, err := logx.Open(*logFile, 5<<20)
 		if err != nil {
@@ -418,7 +418,7 @@ func runDaemon(args []string) {
 				stop()
 			}
 		}()
-		// A hidden icon comes back while AutoDPI is in an error.
+		// A hidden icon comes back while DPIShield is in an error.
 		onState = service.IconOnTrouble(ctx, p, log)
 	}
 	trial := *dur > 0 && !service.Supervised()
@@ -606,9 +606,9 @@ func simple(req ipc.Request, done string) {
 
 // maintDone is what each maintenance action prints when it went through.
 func maintDone(action string) string {
-	start := "sudo launchctl kickstart system/com.autodpi.daemon"
+	start := "sudo launchctl kickstart system/com.kelixau.dpishield.daemon"
 	if runtime.GOOS == "windows" {
-		start = i18n.T("yönetici PowerShell'de Start-Service AutoDPI", "Start-Service AutoDPI in an administrator PowerShell")
+		start = i18n.T("yönetici PowerShell'de Start-Service DPIShield", "Start-Service DPIShield in an administrator PowerShell")
 	}
 	return map[string]string{
 		"clear-logs":      i18n.T("günlükler ve olay kaydı temizlendi", "logs and the event journal cleared"),
@@ -977,7 +977,7 @@ func runReport(args []string) {
 	p := paths.Default()
 	logs := []string{service.LogPath(p), service.LogPath(p) + ".1"}
 	if runtime.GOOS == "darwin" {
-		logs = append(logs, "/var/log/autodpi.crash.log", "/var/log/autodpi-deneme.log") // the last: the app's trial
+		logs = append(logs, "/var/log/dpishield.crash.log", "/var/log/dpishield-deneme.log") // the last: the app's trial
 	}
 	if runtime.GOOS == "windows" {
 		// The five-minute trial's log, beside the program in the unpacked folder.

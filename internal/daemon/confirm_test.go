@@ -23,7 +23,7 @@ func pendingRig(t *testing.T) (*Daemon, *fakeSys) {
 	confirmAfter, confirmWithin, confirmDoubt, confirmTick, forgiveBelow =
 		40*time.Millisecond, 80*time.Millisecond, 240*time.Millisecond, 5*time.Millisecond, 40*time.Millisecond
 	app := update.AppPath
-	update.AppPath = filepath.Join(t.TempDir(), "AutoDPI.app")
+	update.AppPath = filepath.Join(t.TempDir(), "DPIShield.app")
 	t.Cleanup(func() {
 		confirmAfter, confirmWithin, confirmDoubt, confirmTick, forgiveBelow = a, w, dd, tk, fb
 		update.AppPath = app

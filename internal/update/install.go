@@ -97,7 +97,7 @@ type Result struct {
 const MaxStarts = 3
 
 // AppPath is the macOS menu bar app an update replaces when it is there.
-var AppPath = "/Applications/AutoDPI.app"
+var AppPath = "/Applications/DPIShield.app"
 
 func StateFile(p paths.Set) string { return filepath.Join(p.Support, "update.json") }
 
@@ -155,7 +155,7 @@ func targets(p paths.Set, stage string) []target {
 	ts := []target{{src: filepath.Join(stage, "autodpi"+exe), dst: p.Installed, fresh: newPath(p.Installed)}}
 	switch runtime.GOOS {
 	case "darwin":
-		ts = append(ts, target{src: filepath.Join(stage, "AutoDPI.app"), dst: AppPath, optional: true,
+		ts = append(ts, target{src: filepath.Join(stage, "DPIShield.app"), dst: AppPath, optional: true,
 			fresh: filepath.Join(stagingDir(p), filepath.Base(AppPath))})
 	case "windows":
 		tray := filepath.Join(p.Support, "autodpi-tray.exe")
@@ -802,7 +802,7 @@ func cleanup(p paths.Set) {
 
 // copyTree copies a file or a directory tree, keeping the executable bits and
 // the modification times. The times matter to Finder: it compares them when a
-// newer AutoDPI is dragged over the installed one, and an app copied here
+// newer DPIShield is dragged over the installed one, and an app copied here
 // carried the time of the install, so Finder could call the installed copy
 // "newer" and the one being dragged in "older".
 func copyTree(src, dst string) error {

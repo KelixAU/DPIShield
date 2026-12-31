@@ -33,12 +33,12 @@ func want(t *testing.T, root string, there bool, names ...string) {
 
 func TestRemoveTraces(t *testing.T) {
 	home := t.TempDir()
-	put(t, home, "cache/AutoDPI/web/data", "cache/AutoDPI/tray.json", "cache/Other/data",
+	put(t, home, "cache/DPIShield/web/data", "cache/DPIShield/tray.json", "cache/Other/data",
 		"tmp/autodpi-setup-1.txt", "tmp/autodpi-setup-2.txt", "tmp/someone-else.txt",
 		"tmp/config.json.broken-20261210-100000", "tmp/config.json.broken-mine",
 		"cache/empty/ours/f", "cache/shared/ours/f", "cache/shared/theirs/f")
 	left := removeTraces(home, []trace{
-		{path: "cache/AutoDPI", lock: "web/lockfile"},
+		{path: "cache/DPIShield", lock: "web/lockfile"},
 		{path: "tmp/autodpi-setup-*.txt"}, {path: "tmp/" + brokenConfigs},
 		{path: "cache/empty/ours"}, {path: "cache/empty", onlyEmpty: true},
 		{path: "cache/shared/ours"}, {path: "cache/shared", onlyEmpty: true},
@@ -47,7 +47,7 @@ func TestRemoveTraces(t *testing.T) {
 	if len(left) != 0 {
 		t.Errorf("left: %v", left)
 	}
-	want(t, home, false, "cache/AutoDPI", "tmp/autodpi-setup-1.txt", "tmp/autodpi-setup-2.txt", "tmp/config.json.broken-20261210-100000", "cache/empty", "cache/shared/ours")
+	want(t, home, false, "cache/DPIShield", "tmp/autodpi-setup-1.txt", "tmp/autodpi-setup-2.txt", "tmp/config.json.broken-20261210-100000", "cache/empty", "cache/shared/ours")
 	want(t, home, true, "cache/Other/data", "tmp/someone-else.txt", "tmp/config.json.broken-mine", "cache/shared/theirs/f")
 	if left := removeTraces(filepath.Join(home, "no-such-user"), []trace{{path: "a"}}); len(left) != 0 {
 		t.Errorf("a home that is not there: %v", left)
@@ -57,19 +57,19 @@ func TestRemoveTraces(t *testing.T) {
 // A browser folder in use is left whole, not emptied under the window.
 func TestRemoveTracesLeavesALockedFolder(t *testing.T) {
 	home := t.TempDir()
-	put(t, home, "AutoDPI/web/data", "AutoDPI/web/lockfile/held") // a folder with something in it cannot be removed as a file
-	locked := []trace{{path: "AutoDPI", lock: "web/lockfile"}}
+	put(t, home, "DPIShield/web/data", "DPIShield/web/lockfile/held") // a folder with something in it cannot be removed as a file
+	locked := []trace{{path: "DPIShield", lock: "web/lockfile"}}
 	if left := removeTraces(home, locked); len(left) != 1 {
 		t.Errorf("left: %v", left)
 	}
-	want(t, home, true, "AutoDPI/web/data")
-	if err := os.Remove(filepath.Join(home, "AutoDPI", "web", "lockfile", "held")); err != nil {
+	want(t, home, true, "DPIShield/web/data")
+	if err := os.Remove(filepath.Join(home, "DPIShield", "web", "lockfile", "held")); err != nil {
 		t.Fatal(err)
 	}
 	if left := removeTraces(home, locked); len(left) != 0 {
 		t.Errorf("left: %v", left)
 	}
-	want(t, home, false, "AutoDPI")
+	want(t, home, false, "DPIShield")
 }
 
 // Whoever started the removal still reads its output.
@@ -90,11 +90,11 @@ func TestRemoveTracesKeepsTheRunningOutput(t *testing.T) {
 func TestRemoveTracesStaysInsideTheHome(t *testing.T) {
 	root := t.TempDir()
 	home := filepath.Join(root, "home")
-	put(t, root, "system/AutoDPI/important", "system/important")
+	put(t, root, "system/DPIShield/important", "system/important")
 	put(t, home, "x")
 	for link, target := range map[string]string{
 		"cache":      filepath.Join(root, "system"), // a folder on the way
-		"ok/AutoDPI": filepath.Join(root, "system"), // the folder itself
+		"ok/DPIShield": filepath.Join(root, "system"), // the folder itself
 	} {
 		l := filepath.Join(home, filepath.FromSlash(link))
 		_ = os.MkdirAll(filepath.Dir(l), 0o755)
@@ -107,8 +107,8 @@ func TestRemoveTracesStaysInsideTheHome(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	removeTraces(home, []trace{{path: "cache/AutoDPI"}, {path: "ok/AutoDPI", lock: "important"}})
-	want(t, root, true, "system/AutoDPI/important", "system/important")
+	removeTraces(home, []trace{{path: "cache/DPIShield"}, {path: "ok/DPIShield", lock: "important"}})
+	want(t, root, true, "system/DPIShield/important", "system/important")
 }
 
 func TestRemoveTracesWithinTriesAgain(t *testing.T) {
@@ -116,12 +116,12 @@ func TestRemoveTracesWithinTriesAgain(t *testing.T) {
 		t.Skip("needs a folder that refuses its owner")
 	}
 	home := t.TempDir()
-	put(t, home, "cache/AutoDPI/f")
-	dir := filepath.Join(home, "cache", "AutoDPI")
+	put(t, home, "cache/DPIShield/f")
+	dir := filepath.Join(home, "cache", "DPIShield")
 	if err := os.Chmod(dir, 0o500); err != nil {
 		t.Fatal(err)
 	}
 	go func() { time.Sleep(300 * time.Millisecond); _ = os.Chmod(dir, 0o700) }()
-	removeTracesWithin([]string{home}, []trace{{path: "cache/AutoDPI"}, {path: "cache", onlyEmpty: true}}, 5*time.Second)
-	want(t, home, false, "cache/AutoDPI", "cache")
+	removeTracesWithin([]string{home}, []trace{{path: "cache/DPIShield"}, {path: "cache", onlyEmpty: true}}, 5*time.Second)
+	want(t, home, false, "cache/DPIShield", "cache")
 }

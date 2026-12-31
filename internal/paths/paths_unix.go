@@ -3,7 +3,7 @@
 package paths
 
 const (
-	Label = "com.autodpi.daemon"
+	Label = "com.kelixau.dpishield.daemon"
 	Plist = "/Library/LaunchDaemons/" + Label + ".plist"
 	Link  = "/usr/local/bin/autodpi"
 )
@@ -11,5 +11,5 @@ const (
 const exeSuffix = ""
 
 func systemDefault() Set {
-	return under("/Library/Application Support/AutoDPI", "/var/run/autodpi.sock", "/var/log/autodpi.log")
+	return under("/Library/Application Support/DPIShield", "/var/run/dpishield.sock", "/var/log/dpishield.log")
 }

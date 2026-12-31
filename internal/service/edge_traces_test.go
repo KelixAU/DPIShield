@@ -43,20 +43,20 @@ func fakeMac(t *testing.T) (root string) {
 }
 
 var oursInHome = []string{
-	"Library/Caches/AutoDPI/bin/sing-box", "Library/Caches/com.autodpi.menubar/Cache.db",
-	"Library/HTTPStorages/com.autodpi.menubar/h.sqlite", "Library/HTTPStorages/com.autodpi.menubar.binarycookies",
-	"Library/WebKit/com.autodpi.menubar/x", "Library/Saved Application State/com.autodpi.menubar.savedState/f",
-	"Library/Preferences/com.autodpi.menubar.plist",
+	"Library/Caches/DPIShield/bin/sing-box", "Library/Caches/com.kelixau.dpishield.menubar/Cache.db",
+	"Library/HTTPStorages/com.kelixau.dpishield.menubar/h.sqlite", "Library/HTTPStorages/com.kelixau.dpishield.menubar.binarycookies",
+	"Library/WebKit/com.kelixau.dpishield.menubar/x", "Library/Saved Application State/com.kelixau.dpishield.menubar.savedState/f",
+	"Library/Preferences/com.kelixau.dpishield.menubar.plist",
 }
 
 var longName = strings.Repeat("u", 255)
 
 // Nearly ours, and not ours.
 var nearlyInHome = []string{
-	"Library/Caches/AutoDPI2/f", "Library/Caches/AutoDPI.bak", "Library/Caches/MyAutoDPI/f", "Library/Caches/com.autodpi/f",
-	"Library/HTTPStorages/com.autodpi.menuba", "Library/HTTPStorages/xcom.autodpi.menubar",
-	"Library/Preferences/com.autodpi.menubar.plist.bak", "Library/Preferences/com.autodpi.menubar.plist\n", "Library/Saved Application State/com.autodpi.menubar",
-	"Library/Caches/com.autodpi.menubar ", "AutoDPI/f", "autodpi-rapor.zip", "Belgeler/Library/Caches/AutoDPI/f", "Şarkılar/ığüşöç İ.txt", "a\nb/c\nd", longName,
+	"Library/Caches/DPIShield2/f", "Library/Caches/DPIShield.bak", "Library/Caches/MyDPIShield/f", "Library/Caches/com.autodpi/f",
+	"Library/HTTPStorages/com.kelixau.dpishield.menuba", "Library/HTTPStorages/xcom.kelixau.dpishield.menubar",
+	"Library/Preferences/com.kelixau.dpishield.menubar.plist.bak", "Library/Preferences/com.kelixau.dpishield.menubar.plist\n", "Library/Saved Application State/com.kelixau.dpishield.menubar",
+	"Library/Caches/com.kelixau.dpishield.menubar ", "DPIShield/f", "autodpi-rapor.zip", "Belgeler/Library/Caches/DPIShield/f", "Şarkılar/ığüşöç İ.txt", "a\nb/c\nd", longName,
 }
 
 var oursInTemp = []string{"T/autodpi-config-123.json", "T/autodpi-lab-9/bin/ciadpi", "T/autodpi-lab-ı ş\n/f", "T/config.json.broken-20261210-100000", "T/config.json.broken-20261210-100000-4182736451"}
@@ -98,7 +98,7 @@ func TestTracesLinksAtEveryLevel(t *testing.T) {
 			for _, kind := range []string{"absolute", "relative", "user itself"} {
 				u := fmt.Sprintf("u%d", len(all))
 				outside := filepath.Join(root, "system", u)
-				put(t, outside, f, "Caches/AutoDPI/f", "AutoDPI/f", "keep")
+				put(t, outside, f, "Caches/DPIShield/f", "DPIShield/f", "keep")
 				if depth < len(parts) {
 					put(t, outside, strings.Join(parts[depth:], "/"))
 				}
@@ -161,14 +161,14 @@ func TestTracesStubbornFolders(t *testing.T) {
 	root := fakeMac(t)
 	home := filepath.Join(usersDir, "u")
 	put(t, home, oursInHome...)
-	deep := filepath.Join(home, "Library/Caches/com.autodpi.menubar", strings.Repeat("d/", 200))
+	deep := filepath.Join(home, "Library/Caches/com.kelixau.dpishield.menubar", strings.Repeat("d/", 200))
 	if err := os.MkdirAll(deep, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := syscall.Mkfifo(filepath.Join(home, "Library/HTTPStorages/com.autodpi.menubar-fifo"), 0o644); err != nil {
+	if err := syscall.Mkfifo(filepath.Join(home, "Library/HTTPStorages/com.kelixau.dpishield.menubar-fifo"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	ro := filepath.Join(home, "Library/Caches/AutoDPI/bin")
+	ro := filepath.Join(home, "Library/Caches/DPIShield/bin")
 	_ = os.Chmod(ro, 0o500)
 	no := filepath.Join(home, "Library/WebKit")
 	_ = os.Chmod(no, 0)
@@ -184,7 +184,7 @@ func TestTracesStubbornFolders(t *testing.T) {
 		t.Errorf("took %v", d)
 	}
 	want(t, filepath.Join(usersDir, "other"), false, oursInHome...)
-	want(t, home, false, "Library/Caches/com.autodpi.menubar", "Library/HTTPStorages/com.autodpi.menubar-fifo", "Library/Preferences/com.autodpi.menubar.plist")
+	want(t, home, false, "Library/Caches/com.kelixau.dpishield.menubar", "Library/HTTPStorages/com.kelixau.dpishield.menubar-fifo", "Library/Preferences/com.kelixau.dpishield.menubar.plist")
 	_ = root
 }
 
@@ -209,7 +209,7 @@ func TestTracesLinkSwappedDuringARemoval(t *testing.T) {
 	}
 	put(t, root, there...)
 	put(t, home, "Library/x")
-	d := filepath.Join(home, "Library", "AutoDPI")
+	d := filepath.Join(home, "Library", "DPIShield")
 	stop := make(chan struct{})
 	var wg sync.WaitGroup
 	wg.Add(1)
@@ -234,7 +234,7 @@ func TestTracesLinkSwappedDuringARemoval(t *testing.T) {
 	}()
 	n := 0
 	for end := time.Now().Add(8 * time.Second); time.Now().Before(end); n++ {
-		removeTraces(home, []trace{{path: "Library/AutoDPI"}, {path: "Library/AutoDPI/d*"}, {path: "Library/AutoDPI", lock: "f1"}})
+		removeTraces(home, []trace{{path: "Library/DPIShield"}, {path: "Library/DPIShield/d*"}, {path: "Library/DPIShield", lock: "f1"}})
 	}
 	close(stop)
 	wg.Wait()

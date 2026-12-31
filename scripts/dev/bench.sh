@@ -1,5 +1,5 @@
 #!/bin/bash
-# Interleaved A/B latency benchmark: does AutoDPI add milliseconds?
+# Interleaved A/B latency benchmark: does DPIShield add milliseconds?
 # The link (a phone hotspot) jitters by hundreds of ms, so the two paths are
 # measured alternately, request by request, and compared by median.
 #

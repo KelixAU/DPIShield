@@ -72,7 +72,7 @@ func TurnOff(ctx context.Context, path string, keepOff bool, T Tr) (released, er
 		return nil, err
 	}
 	if ours && Find() != "" {
-		// AutoDPI no longer starts it when it is needed. Started here, it also
+		// DPIShield no longer starts it when it is needed. Started here, it also
 		// is there to be told its mode.
 		ran := Running()
 		if err := Restore(ctx); err != nil {
@@ -85,8 +85,8 @@ func TurnOff(ctx context.Context, path string, keepOff bool, T Tr) (released, er
 	return Release(ctx, was, T), nil
 }
 
-// Forget is TurnOff for an uninstall: a client AutoDPI put in proxy mode does
-// not stay in it after AutoDPI is gone. The next install finds it again.
+// Forget is TurnOff for an uninstall: a client DPIShield put in proxy mode does
+// not stay in it after DPIShield is gone. The next install finds it again.
 func Forget(path string, T Tr) {
 	ctx, cancel := context.WithTimeout(context.Background(), runMax)
 	defer cancel()

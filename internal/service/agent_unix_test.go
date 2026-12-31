@@ -13,11 +13,11 @@ import (
 )
 
 // The login entry runs the app's own program, so macOS calls the login item
-// "AutoDPI" and not "open" (the name it showed with in Login Items and in the
+// "DPIShield" and not "open" (the name it showed with in Login Items and in the
 // "can run in the background" notice).
 func TestLoginAgentRunsTheAppItself(t *testing.T) {
 	x := string(agentXML())
-	want := "<string>" + filepath.Join(update.AppPath, "Contents", "MacOS", "AutoDPI") + "</string>"
+	want := "<string>" + filepath.Join(update.AppPath, "Contents", "MacOS", "DPIShield") + "</string>"
 	if !strings.Contains(x, want) {
 		t.Fatalf("the entry does not run %s:\n%s", want, x)
 	}
@@ -51,12 +51,12 @@ func TestOldLoginAgentIsRecognised(t *testing.T) {
 <plist version="1.0">
 <dict>
 	<key>Label</key>
-	<string>com.autodpi.menubar</string>
+	<string>com.kelixau.dpishield.menubar</string>
 	<key>ProgramArguments</key>
 	<array>
 		<string>/usr/bin/open</string>
 		<string>-g</string>
-		<string>/Applications/AutoDPI.app</string>
+		<string>/Applications/DPIShield.app</string>
 		<string>--args</string>
 		<string>--login</string>
 	</array>
@@ -66,8 +66,8 @@ func TestOldLoginAgentIsRecognised(t *testing.T) {
 	if !agentIsOld([]byte(old)) {
 		t.Fatal("the entry 0.1.2 wrote is not recognised")
 	}
-	mine := strings.Replace(old, "<string>com.autodpi.menubar</string>", "<string>my.own.label</string>", 1)
+	mine := strings.Replace(old, "<string>com.kelixau.dpishield.menubar</string>", "<string>my.own.label</string>", 1)
 	if agentIsOld([]byte(mine)) {
-		t.Fatal("an entry with another label counts as AutoDPI's")
+		t.Fatal("an entry with another label counts as DPIShield's")
 	}
 }

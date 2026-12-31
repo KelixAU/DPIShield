@@ -56,8 +56,8 @@ func draw(scale: CGFloat, to path: String) {
     shadow.shadowOffset = NSSize(width: 0, height: -1)
     shadow.shadowBlurRadius = 2
     let lines: [(String, NSFont, CGFloat)] = [
-        ("AutoDPI'ı sağdaki klasöre sürükleyin", .systemFont(ofSize: 17, weight: .semibold), 292),
-        ("Drag AutoDPI onto the folder on the right", .systemFont(ofSize: 14, weight: .regular), 320),
+        ("DPIShield'i sağdaki klasöre sürükleyin", .systemFont(ofSize: 17, weight: .semibold), 292),
+        ("Drag DPIShield onto the folder on the right", .systemFont(ofSize: 14, weight: .regular), 320),
     ]
     for (text, font, top) in lines {
         let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: white, .paragraphStyle: style, .shadow: shadow]

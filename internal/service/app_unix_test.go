@@ -20,7 +20,7 @@ func appFixture(t *testing.T) (self string, calls *[]string) {
 	t.Helper()
 	root := t.TempDir()
 	old := update.AppPath
-	update.AppPath = filepath.Join(root, "Applications", "AutoDPI.app")
+	update.AppPath = filepath.Join(root, "Applications", "DPIShield.app")
 	t.Cleanup(func() { update.AppPath = old })
 	if err := os.MkdirAll(filepath.Dir(update.AppPath), 0o755); err != nil {
 		t.Fatal(err)
@@ -40,7 +40,7 @@ func appFixture(t *testing.T) (self string, calls *[]string) {
 
 func writeApp(t *testing.T, dir, content string) {
 	t.Helper()
-	exe := filepath.Join(dir, "AutoDPI.app", "Contents", "MacOS", "AutoDPI")
+	exe := filepath.Join(dir, "DPIShield.app", "Contents", "MacOS", "DPIShield")
 	if err := os.MkdirAll(filepath.Dir(exe), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func writeApp(t *testing.T, dir, content string) {
 
 func installedApp(t *testing.T) string {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join(update.AppPath, "Contents", "MacOS", "AutoDPI"))
+	b, err := os.ReadFile(filepath.Join(update.AppPath, "Contents", "MacOS", "DPIShield"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,7 +118,7 @@ func TestInstallTrayFailedCopyKeepsRunningApp(t *testing.T) {
 	self, calls := appFixture(t)
 	writeApp(t, filepath.Dir(update.AppPath), "old")
 	writeApp(t, filepath.Dir(self), "new")
-	link := filepath.Join(filepath.Dir(self), "AutoDPI.app", "Contents", "link")
+	link := filepath.Join(filepath.Dir(self), "DPIShield.app", "Contents", "link")
 	if err := os.Symlink("/etc/hosts", link); err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +179,7 @@ func TestInstallAppFromTheAppThatAsked(t *testing.T) {
 	if uid == 0 {
 		t.Skip("needs a non-root uid")
 	}
-	if err := InstallAppFrom(paths.Set{Support: t.TempDir()}, filepath.Join(src, "AutoDPI.app"), uid); err != nil {
+	if err := InstallAppFrom(paths.Set{Support: t.TempDir()}, filepath.Join(src, "DPIShield.app"), uid); err != nil {
 		t.Fatal(err)
 	}
 	if got := installedApp(t); got != "from the disk image" {
@@ -207,7 +207,7 @@ func TestInstallAppFromTheAppThatAsked(t *testing.T) {
 	}
 
 	// Not an app: refused, the installed one untouched.
-	for _, bad := range []string{t.TempDir(), filepath.Join(src, "AutoDPI.app", "Contents"), "/nonexistent/AutoDPI.app"} {
+	for _, bad := range []string{t.TempDir(), filepath.Join(src, "DPIShield.app", "Contents"), "/nonexistent/DPIShield.app"} {
 		if err := InstallAppFrom(paths.Set{Support: t.TempDir()}, bad, uid); err == nil {
 			t.Errorf("%s was accepted as an app", bad)
 		}
@@ -218,8 +218,8 @@ func TestInstallAppFromTheAppThatAsked(t *testing.T) {
 }
 
 // Finder's "Keep Both" leaves a second copy beside the installed one
-// ("AutoDPI 2.app"). An install started from it puts it in the installed
-// one's place and takes the second copy away: one AutoDPI in Applications.
+// ("DPIShield 2.app"). An install started from it puts it in the installed
+// one's place and takes the second copy away: one DPIShield in Applications.
 func TestInstallAppFromACopyBesideTheInstalledOne(t *testing.T) {
 	_, _ = appFixture(t)
 	oldAgent := agentPath
@@ -231,8 +231,8 @@ func TestInstallAppFromACopyBesideTheInstalledOne(t *testing.T) {
 	}
 	apps := filepath.Dir(update.AppPath)
 	writeApp(t, apps, "old")
-	second := filepath.Join(apps, "AutoDPI 2.app")
-	exe := filepath.Join(second, "Contents", "MacOS", "AutoDPI")
+	second := filepath.Join(apps, "DPIShield 2.app")
+	exe := filepath.Join(second, "Contents", "MacOS", "DPIShield")
 	if err := os.MkdirAll(filepath.Dir(exe), 0o755); err != nil {
 		t.Fatal(err)
 	}

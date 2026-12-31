@@ -74,7 +74,7 @@ func (r *brakeRig) write(name, s string) {
 // the brake said that it finished.
 func (r *brakeRig) run() (dns, left string, ok bool) {
 	r.t.Helper()
-	sh := strings.Replace(string(Brake), `SUPPORT="/Library/Application Support/AutoDPI"`, `SUPPORT="`+r.support+`"`, 1)
+	sh := strings.Replace(string(Brake), `SUPPORT="/Library/Application Support/DPIShield"`, `SUPPORT="`+r.support+`"`, 1)
 	if !strings.Contains(sh, r.support) {
 		r.t.Fatal("the script's folder could not be replaced")
 	}

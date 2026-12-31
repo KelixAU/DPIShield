@@ -24,7 +24,7 @@ type WarpStatus struct {
 	Connected bool `json:"connected"`
 	// Resting: it is stopped, and started when something needs it.
 	Resting bool `json:"resting,omitempty"`
-	// Managed: it was found in its proxy mode, and AutoDPI starts and stops
+	// Managed: it was found in its proxy mode, and DPIShield starts and stops
 	// it. The menu bar app then takes WARP's own app out of the login items.
 	Managed bool `json:"managed,omitempty"`
 	// KeptOff: the user switched it off, so it is not added by itself.
@@ -117,7 +117,7 @@ func (d *Daemon) watchWarp(ctx context.Context) {
 // stays out (warp_off), until it is switched on again.
 func (d *Daemon) warpSwitch(r ipc.Request, on bool) (any, error) {
 	if d.opt.MaxRuntime > 0 {
-		return nil, errors.New(r.T("deneme sırasında WARP kullanılmaz; kurduktan sonra açılır", "WARP is not used during a trial; it is there once AutoDPI is installed"))
+		return nil, errors.New(r.T("deneme sırasında WARP kullanılmaz; kurduktan sonra açılır", "WARP is not used during a trial; it is there once DPIShield is installed"))
 	}
 	// One at a time, warpLoop included: two of them told the client opposite
 	// things at once and wrote the config file over each other. The time

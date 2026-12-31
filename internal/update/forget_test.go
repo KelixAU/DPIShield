@@ -16,7 +16,7 @@ func TestForgetEndsAPendingUpdate(t *testing.T) {
 	root := t.TempDir()
 	p := paths.Set{Support: root, Installed: filepath.Join(root, "autodpi")}
 	old := AppPath
-	AppPath = filepath.Join(root, "AutoDPI.app")
+	AppPath = filepath.Join(root, "DPIShield.app")
 	t.Cleanup(func() { AppPath = old })
 	for f, body := range map[string]string{p.Installed: "new", oldPath(p.Installed): "old", newPath(p.Installed): "half"} {
 		if err := os.WriteFile(f, []byte(body), 0o755); err != nil {

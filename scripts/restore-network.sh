@@ -2,7 +2,7 @@
 # Emergency brake: stop everything autodpi started and show where traffic
 # routes afterwards. Safe to run any time; touches only our own processes.
 set -u
-SUPPORT="/Library/Application Support/AutoDPI"
+SUPPORT="/Library/Application Support/DPIShield"
 
 # Texts come in pairs, t 'Türkçe' 'English', in the language autodpi uses
 # (AUTODPI_LANG, the settings, the system's); without the installed binary
@@ -20,7 +20,7 @@ daemons() {
     case "$(ps -o command= -p "$p" 2>/dev/null)" in *"autodpi daemon"*) echo "$p" ;; esac
   done
 }
-sudo launchctl bootout system/com.autodpi.daemon 2>/dev/null
+sudo launchctl bootout system/com.kelixau.dpishield.daemon 2>/dev/null
 pids=$(daemons)
 [ -z "$pids" ] || sudo kill $pids 2>/dev/null
 # It gives the network back itself on the way out. Ten seconds for that, then
@@ -89,7 +89,7 @@ if sudo test -f "$SAVED" || sudo test -f "$SAVED.bak"; then
         sudo chmod 600 "$SAVED.left"
       fi
       sudo rm -f "$SAVED" "$SAVED.bak"
-      t "DNS ayarı AutoDPI'ın değil; dokunulmadı" "The DNS setting is not AutoDPI's; it was left as it is" ;;
+      t "DNS ayarı DPIShield'in değil; dokunulmadı" "The DNS setting is not DPIShield's; it was left as it is" ;;
   esac
   sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
 elif [ -n "$(sudo find "$SAVED.left" -mtime -14 2>/dev/null)" ] && read_record "$SAVED.left"; then
@@ -100,7 +100,7 @@ elif [ -n "$(sudo find "$SAVED.left" -mtime -14 2>/dev/null)" ] && read_record "
     1) rc=1 ;;
   esac
 fi
-# AutoDPI keeps Cloudflare WARP's service stopped while no site needs it
+# DPIShield keeps Cloudflare WARP's service stopped while no site needs it
 # (internal/warp). Given back, or the WARP app would find no service.
 WARP=com.cloudflare.1dot1dot1dot1.macos.warp.daemon
 if [ -f "/Library/LaunchDaemons/$WARP.plist" ] && sudo grep -q '"warp_proxy_port"' "$SUPPORT/config.json" 2>/dev/null; then

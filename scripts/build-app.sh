@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build the native menu bar app with swiftc from the Command Line Tools (no Xcode).
-# Output: dist/AutoDPI.app   (universal arm64+x86_64 when both can be built)
+# Output: dist/DPIShield.app   (universal arm64+x86_64 when both can be built)
 #
 #   ARCHS="arm64"  scripts/build-app.sh     # override the architectures
 #   APP=/tmp/X.app scripts/build-app.sh     # build somewhere other than dist/
@@ -8,9 +8,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 SRC=macos-app
-APP=${APP:-dist/AutoDPI.app}
+APP=${APP:-dist/DPIShield.app}
 MIN_OS=13.0
-NAME=AutoDPI
+NAME=DPIShield
 
 command -v swiftc >/dev/null || { echo "swiftc not found; install the Command Line Tools: xcode-select --install" >&2; exit 1; }
 SDK=$(xcrun --show-sdk-path 2>/dev/null) || { echo "no macOS SDK found (xcrun --show-sdk-path failed)" >&2; exit 1; }
@@ -38,9 +38,13 @@ done
 grep -h "warning:" "$WORK"/err-*.txt 2>/dev/null | sort -u | head -5 || true
 
 echo "• icon"
-swiftc -O -module-cache-path "$WORK/modcache" "$SRC/tools/make-icon.swift" -o "$WORK/make-icon" 2>/dev/null
-"$WORK/make-icon" "$WORK/AppIcon.iconset"
-iconutil -c icns "$WORK/AppIcon.iconset" -o "$WORK/AppIcon.icns"
+if [ -f "$SRC/macos-app/AppIcon.icns" ]; then
+    cp "$SRC/macos-app/AppIcon.icns" "$WORK/AppIcon.icns"
+else
+    swiftc -O -module-cache-path "$WORK/modcache" "$SRC/tools/make-icon.swift" -o "$WORK/make-icon" 2>/dev/null
+    "$WORK/make-icon" "$WORK/AppIcon.iconset"
+    iconutil -c icns "$WORK/AppIcon.iconset" -o "$WORK/AppIcon.icns"
+fi
 
 echo "• bundle $APP"
 rm -rf "$APP"

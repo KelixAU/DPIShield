@@ -23,10 +23,10 @@ import (
 const (
 	trayName = "autodpi-tray.exe"
 	runKey   = `SOFTWARE\Microsoft\Windows\CurrentVersion\Run`
-	runValue = "AutoDPI"
-	linkName = "AutoDPI.lnk"
+	runValue = "DPIShield"
+	linkName = "DPIShield.lnk"
 	// appsKey is the entry in Settings > Apps (and Control Panel > Programs).
-	appsKey = `SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AutoDPI`
+	appsKey = `SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\DPIShield`
 )
 
 // TrayPath is where the tray app is installed.
@@ -34,7 +34,7 @@ func TrayPath(p paths.Set) string { return filepath.Join(p.Support, trayName) }
 
 // TrayInstalledText is what install says once the tray app is in place.
 func TrayInstalledText() string {
-	return i18n.T("tepsi simgesi kuruldu: her oturum açılışında başlar; şimdi açmak için Başlat menüsünde AutoDPI", "tray icon installed: it starts at every sign-in; open AutoDPI from the Start menu to start it now")
+	return i18n.T("tepsi simgesi kuruldu: her oturum açılışında başlar; şimdi açmak için Başlat menüsünde DPIShield", "tray icon installed: it starts at every sign-in; open DPIShield from the Start menu to start it now")
 }
 
 // TrayFailedText is install's warning when the tray app could not be put in place.
@@ -81,7 +81,7 @@ func InstallTray(p paths.Set, self string) error {
 	return nil
 }
 
-// registerApp lists AutoDPI in Settings > Apps, where Windows users look for
+// registerApp lists DPIShield in Settings > Apps, where Windows users look for
 // what they installed and remove it. "Uninstall" there runs the tray app's
 // --uninstall, which asks and removes it through the permission prompt.
 func registerApp(p paths.Set) error {
@@ -101,9 +101,9 @@ func registerApp(p paths.Set) error {
 		return nil
 	})
 	for _, v := range []struct{ name, val string }{
-		{"DisplayName", "AutoDPI"},
+		{"DisplayName", "DPIShield"},
 		{"DisplayVersion", version.Version},
-		{"Publisher", "AutoDPI"},
+		{"Publisher", "DPIShield"},
 		{"DisplayIcon", tray},
 		{"InstallLocation", p.Support},
 		{"UninstallString", `"` + tray + `" --uninstall`},
@@ -166,7 +166,7 @@ func startMenuLink(target string) error {
 	}
 	const script = `$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:AUTODPI_LINK); ` +
 		`$s.TargetPath = $env:AUTODPI_TARGET; $s.WorkingDirectory = Split-Path $env:AUTODPI_TARGET; ` +
-		`$s.Description = 'AutoDPI'; $s.Save()`
+		`$s.Description = 'DPIShield'; $s.Save()`
 	cmd := exec.Command(ps, "-NoProfile", "-NonInteractive", "-Command", script)
 	cmd.Env = append(os.Environ(), "AUTODPI_LINK="+l, "AUTODPI_TARGET="+target)
 	if out, err := cmd.CombinedOutput(); err != nil {

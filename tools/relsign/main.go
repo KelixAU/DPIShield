@@ -1,9 +1,9 @@
 // relsign makes and uses the release signing key (see internal/update).
 //
-//	go run ./tools/relsign keygen ~/.autodpi-signing/release.key
+//	go run ./tools/relsign keygen ~/.dpishield-signing/release.key
 //	    writes a new private key (mode 0600) and prints the public key for
 //	    internal/update/key.go; refuses to overwrite an existing key
-//	go run ./tools/relsign sign ~/.autodpi-signing/release.key dist/release/SHA256SUMS
+//	go run ./tools/relsign sign ~/.dpishield-signing/release.key dist/release/SHA256SUMS
 //	    writes dist/release/SHA256SUMS.sig and checks it against key.go
 package main
 

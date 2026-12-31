@@ -45,14 +45,14 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// ownBuild is the sing-box under test when it is AutoDPI's own build; other
+// ownBuild is the sing-box under test when it is DPIShield's own build; other
 // builds (the stock release binary) skip what only holds for ours.
 func ownBuild(t *testing.T) (bin, version string) {
 	t.Helper()
 	bin = singBoxBin(t)
 	out, err := exec.Command(bin, "version").Output()
-	if err != nil || !strings.Contains(string(out), "Build: AutoDPI") {
-		t.Skipf("not AutoDPI's own sing-box build (%v)", err)
+	if err != nil || !strings.Contains(string(out), "Build: DPIShield") {
+		t.Skipf("not DPIShield's own sing-box build (%v)", err)
 	}
 	first, _, _ := strings.Cut(string(out), "\n")
 	return bin, strings.TrimSpace(strings.TrimPrefix(first, "sing-box version"))
@@ -241,7 +241,7 @@ func TestEveryOptionCombinationIsAccepted(t *testing.T) {
 	t.Logf("%d combinations accepted", len(jobs))
 }
 
-// The other half of the contract: the build holds nothing but what AutoDPI
+// The other half of the contract: the build holds nothing but what DPIShield
 // uses. A protocol that is back in the binary brings its dependencies and
 // their vulnerabilities with it, and nobody would notice.
 func TestTheBuildHoldsNothingElse(t *testing.T) {

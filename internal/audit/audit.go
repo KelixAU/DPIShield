@@ -172,7 +172,7 @@ func Evaluate(f Facts, watched []string) []Finding {
 			detail += i18n.T("Tünel açıkken bu sorgular kesilir ve bu siteler açılmaz. O aracı kapatıp kaldırın; siteler yine açılmazsa GitHub'da bir sorun (issue) açın.",
 				"While the tunnel is up these queries are cut and those sites do not open. Close and remove that tool; if the sites still do not open, open an issue on GitHub.")
 		} else {
-			detail += i18n.T("Bu adlar AutoDPI'ın DNS'ini kullanmaz.", "These names do not use AutoDPI's DNS.")
+			detail += i18n.T("Bu adlar DPIShield'in DNS'ini kullanmaz.", "These names do not use DPIShield's DNS.")
 		}
 		out = append(out, Finding{Code: "dns-rule-loopback", Severity: sev, Title: title, Detail: detail})
 	}
@@ -180,7 +180,7 @@ func Evaluate(f Facts, watched []string) []Finding {
 	if names := uniqueNames(toOther); len(names) > 0 {
 		out = append(out, Finding{Code: "dns-rule-other", Severity: Warn,
 			Title:  fmt.Sprintf(i18n.T("%d alan adı için özel DNS kuralı var: %s", "%d names have their own DNS rule: %s"), len(names), sample(names, 3)),
-			Detail: i18n.T("Bu adlar AutoDPI'ın DNS'ini kullanmayabilir. Kuralı siz eklemediyseniz bu sitelerde sorun olduğunda önce buna bakın.", "These names may not use AutoDPI's DNS. If you did not add the rule, look here first when those sites fail.")})
+			Detail: i18n.T("Bu adlar DPIShield'in DNS'ini kullanmayabilir. Kuralı siz eklemediyseniz bu sitelerde sorun olduğunda önce buna bakın.", "These names may not use DPIShield's DNS. If you did not add the rule, look here first when those sites fail.")})
 	}
 
 	for _, a := range f.Adapters {
@@ -199,7 +199,7 @@ func Evaluate(f Facts, watched []string) []Finding {
 	if len(local) > 0 {
 		out = append(out, Finding{Code: "dns-listener", Severity: Warn,
 			Title:  i18n.T("Bu bilgisayarda başka bir DNS sunucusu çalışıyor: ", "Another DNS server runs on this computer: ") + listenerNames(local),
-			Detail: i18n.T("DNS veya engel aşma aracıysa AutoDPI ile çakışabilir.", "If it is a DNS or unblocking tool, it can conflict with AutoDPI.")})
+			Detail: i18n.T("DNS veya engel aşma aracıysa DPIShield ile çakışabilir.", "If it is a DNS or unblocking tool, it can conflict with DPIShield.")})
 	}
 	if len(foreign) > 0 {
 		out = append(out, Finding{Code: "dns-listener-lan", Severity: Info,

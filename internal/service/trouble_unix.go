@@ -14,7 +14,7 @@ import (
 	"github.com/Shuushi0/AutoDPI/internal/update"
 )
 
-func appBinary() string { return filepath.Join(update.AppPath, "Contents", "MacOS", "AutoDPI") }
+func appBinary() string { return filepath.Join(update.AppPath, "Contents", "MacOS", "DPIShield") }
 
 func canShowIcon(paths.Set) bool {
 	if os.Geteuid() != 0 {

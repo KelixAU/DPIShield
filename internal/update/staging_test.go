@@ -38,7 +38,7 @@ func TestNothingIsWrittenBesideTheApp(t *testing.T) {
 	if b, _ := os.ReadFile(filepath.Join(AppPath, "Contents", "v")); string(b) != "B" {
 		t.Fatalf("the app is %q", b)
 	}
-	must(t, ReplaceTree(r.p, filepath.Join(r.stageVersion(t, "C").Dir, "AutoDPI.app"), AppPath, os.Getuid()))
+	must(t, ReplaceTree(r.p, filepath.Join(r.stageVersion(t, "C").Dir, "DPIShield.app"), AppPath, os.Getuid()))
 	if b, _ := os.ReadFile(filepath.Join(AppPath, "Contents", "v")); string(b) != "C" {
 		t.Fatalf("the app is %q", b)
 	}

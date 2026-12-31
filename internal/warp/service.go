@@ -8,8 +8,8 @@ import (
 
 // The client is a service, which its installer has start with the computer and
 // keep running (some 150 MB, connected or not), and the app people see, which
-// is no use without it. As AutoDPI's last engine the service is needed only
-// now and then: AutoDPI starts and stops it, and it no longer starts with the
+// is no use without it. As DPIShield's last engine the service is needed only
+// now and then: DPIShield starts and stops it, and it no longer starts with the
 // computer. Variables for the tests.
 var (
 	// Running reports whether the service runs.

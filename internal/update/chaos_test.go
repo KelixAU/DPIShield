@@ -201,7 +201,7 @@ func chaosRun(t *testing.T, seed int64, twoRenames bool, verify func(*chaos, str
 	must(t, os.RemoveAll(AppPath))
 	writeApp(t, AppPath, "v1")
 	must(t, os.WriteFile(r.p.Installed, body("v1"), 0o755))
-	others := filepath.Join(filepath.Dir(AppPath), "AutoDPI Other.app")
+	others := filepath.Join(filepath.Dir(AppPath), "DPIShield Other.app")
 	writeApp(t, others, "x")
 	must(t, os.WriteFile(filepath.Join(r.p.Support, "config.json"), []byte("mine"), 0o644))
 	before := snapshot(others)
@@ -273,7 +273,7 @@ func chaosRun(t *testing.T, seed int64, twoRenames bool, verify func(*chaos, str
 			next++
 			stage := filepath.Join(r.p.Support, "update", "stage")
 			must(t, os.RemoveAll(stage))
-			writeApp(t, filepath.Join(stage, "AutoDPI.app"), to)
+			writeApp(t, filepath.Join(stage, "DPIShield.app"), to)
 			must(t, os.WriteFile(filepath.Join(stage, "autodpi"), body(to), 0o755))
 			c.run(func() {
 				_ = Swap(r.p, Staged{Version: to, Dir: stage}, v, &s)
@@ -310,7 +310,7 @@ func chaosRun(t *testing.T, seed int64, twoRenames bool, verify func(*chaos, str
 	}
 	v, to := r.program(), "v99"
 	stage := filepath.Join(r.p.Support, "update", "stage")
-	writeApp(t, filepath.Join(stage, "AutoDPI.app"), to)
+	writeApp(t, filepath.Join(stage, "DPIShield.app"), to)
 	must(t, os.WriteFile(filepath.Join(stage, "autodpi"), body(to), 0o755))
 	if err := Swap(r.p, Staged{Version: to, Dir: stage}, v, &s); err != nil {
 		verify(c, "seed %d: the quiet update failed: %v", seed, err)
@@ -326,7 +326,7 @@ func chaosRun(t *testing.T, seed int64, twoRenames bool, verify func(*chaos, str
 		verify(c, "seed %d: another app was touched", seed)
 	}
 	for dir, allowed := range map[string]string{
-		filepath.Dir(AppPath): " AutoDPI.app AutoDPI Other.app ",
+		filepath.Dir(AppPath): " DPIShield.app DPIShield Other.app ",
 		r.p.Support:           " autodpi update.json config.json Applications app-staging ",
 		stagingDir(r.p):       "",
 	} {
@@ -469,7 +469,7 @@ func oneFault(t *testing.T, two bool, kind string, at int) (hit bool) {
 	}
 	swap := func(to string) {
 		stage := filepath.Join(r.p.Support, "update", "stage")
-		writeApp(t, filepath.Join(stage, "AutoDPI.app"), to)
+		writeApp(t, filepath.Join(stage, "DPIShield.app"), to)
 		must(t, os.WriteFile(filepath.Join(stage, "autodpi"), body(to), 0o755))
 		c.run(func() { _ = Swap(r.p, Staged{Version: to, Dir: stage}, r.program(), &s); _ = s.Save(r.file) })
 		start()

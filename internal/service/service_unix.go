@@ -24,7 +24,7 @@ import (
 func Kind() string { return i18n.T("launchd görevi", "launchd job") }
 
 // InstallHint is how the service is installed.
-func InstallHint() string { return i18n.T("AutoDPI'da Kur'a basın", "press Install in AutoDPI") }
+func InstallHint() string { return i18n.T("DPIShield'de Kur'a basın", "press Install in DPIShield") }
 
 // LogPath is where the installed daemon writes its log.
 func LogPath(paths.Set) string { return launchd.DaemonLog }
@@ -34,13 +34,13 @@ func Install(p paths.Set, self string) error { return launchd.Install(p, self) }
 func Uninstall(p paths.Set, purge bool) error {
 	// Before the files, not after: remove-trusted-cert reads the certificate
 	// from the path, and a purge deletes it. Run afterwards, it failed and the
-	// certificate stayed trusted with AutoDPI gone.
+	// certificate stayed trusted with DPIShield gone.
 	untrustECH(p)
 	err := launchd.Uninstall(p, purge)
 	if err == nil {
 		_ = os.Remove(agentPath) // the app is no longer opened at login
 		if purge {
-			// Purge means nothing of AutoDPI stays: the app that install
+			// Purge means nothing of DPIShield stays: the app that install
 			// put into /Applications goes too (it stays on a plain
 			// uninstall, where the lists are kept for the next install), and
 			// so does what it keeps in the users' folders.
@@ -53,7 +53,7 @@ func Uninstall(p paths.Set, purge bool) error {
 
 // untrustECH takes the ECH engine's certificate out of the system keychain,
 // for every way the service can go away: it was trusted by a settings save,
-// so nothing of AutoDPI stays trusted after it is gone.
+// so nothing of DPIShield stays trusted after it is gone.
 func untrustECH(p paths.Set) {
 	_ = exec.Command("/usr/bin/security", "remove-trusted-cert", "-d",
 		filepath.Join(p.Support, "ech", "ca.pem")).Run()
@@ -75,7 +75,7 @@ func removeApp() {
 // until someone opened it from /Applications by hand. It is an ordinary login
 // item: it shows under System Settings > General > Login Items, where it can
 // be switched off. A variable so that tests write elsewhere.
-var agentPath = "/Library/LaunchAgents/com.autodpi.menubar.plist"
+var agentPath = "/Library/LaunchAgents/com.kelixau.dpishield.menubar.plist"
 
 // The entry runs the app's own program, not `open -g <app>`: macOS names a
 // login item after the program it runs, so with `open` it showed as "open",
@@ -87,10 +87,10 @@ const agentPlist = `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0">
 <dict>
 	<key>Label</key>
-	<string>com.autodpi.menubar</string>
+	<string>com.kelixau.dpishield.menubar</string>
 	<key>AssociatedBundleIdentifiers</key>
 	<array>
-		<string>com.autodpi.menubar</string>
+		<string>com.kelixau.dpishield.menubar</string>
 	</array>
 	<key>ProgramArguments</key>
 	<array>
@@ -109,7 +109,7 @@ const agentPlist = `<?xml version="1.0" encoding="UTF-8"?>
 
 // agentProgram is the program inside the app that the login entry runs.
 func agentProgram() string {
-	return filepath.Join(update.AppPath, "Contents", "MacOS", "AutoDPI")
+	return filepath.Join(update.AppPath, "Contents", "MacOS", "DPIShield")
 }
 
 // agentXML is the login entry as this version writes it.
@@ -123,7 +123,7 @@ func agentXML() []byte {
 // included, is left as it is.
 func agentIsOld(b []byte) bool {
 	s := string(b)
-	return strings.Contains(s, "<string>com.autodpi.menubar</string>") &&
+	return strings.Contains(s, "<string>com.kelixau.dpishield.menubar</string>") &&
 		strings.Contains(s, "<string>/usr/bin/open</string>")
 }
 
@@ -225,10 +225,10 @@ func InstallAppFrom(p paths.Set, app string, uid int) error {
 		return err
 	}
 	installAgent()
-	// A second copy beside the installed one ("AutoDPI 2.app", from Finder's
+	// A second copy beside the installed one ("DPIShield 2.app", from Finder's
 	// "Keep Both") has done its work: left there, there would be two
-	// AutoDPIs in Applications from now on, one of which is the old name.
-	if filepath.Dir(app) == filepath.Dir(update.AppPath) && strings.HasPrefix(filepath.Base(app), "AutoDPI") {
+	// DPIShields in Applications from now on, one of which is the old name.
+	if filepath.Dir(app) == filepath.Dir(update.AppPath) && strings.HasPrefix(filepath.Base(app), "DPIShield") {
 		_ = os.RemoveAll(app)
 	}
 	if uid > 0 {
@@ -337,7 +337,7 @@ func Run(ctx context.Context, body func(context.Context) error) error { return b
 // AfterTrial cleans up after a trial run (the app's "Try for 5 minutes") of
 // a copy that was never installed: the helpers it unpacked and its run
 // directory. The learned list stays for a later install, as on Windows.
-// With AutoDPI installed meanwhile nothing is touched.
+// With DPIShield installed meanwhile nothing is touched.
 func AfterTrial(p paths.Set) {
 	// Installed and not loaded (after the emergency brake) is installed too:
 	// in its folder these are the service's own files, a waiting update's

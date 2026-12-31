@@ -4,12 +4,12 @@ import AppKit
 /// Non-interactive modes used to test the app without a human: they print or
 /// render to files and exit, leaving no process behind.
 ///
-///   AutoDPI --selftest              query the daemon once, print what was parsed
-///   AutoDPI --selftest-pause        pause, check state, resume, check state
-///   AutoDPI --selftest-store        the same through AppStore, as the pause button does it
-///   AutoDPI --selftest-ui           start `autodpi ui --no-open`, fetch its page, stop it
-///   AutoDPI --render DIR [--mock]   render the popover (light/dark, both tabs) to PNGs
-///   AutoDPI --setup-check           run the carried program through the Install button's wrapper, without the administrator prompt
+///   DPIShield --selftest              query the daemon once, print what was parsed
+///   DPIShield --selftest-pause        pause, check state, resume, check state
+///   DPIShield --selftest-store        the same through AppStore, as the pause button does it
+///   DPIShield --selftest-ui           start `autodpi ui --no-open`, fetch its page, stop it
+///   DPIShield --render DIR [--mock]   render the popover (light/dark, both tabs) to PNGs
+///   DPIShield --setup-check           run the carried program through the Install button's wrapper, without the administrator prompt
 @MainActor
 enum DevTools {
     static func sampleStatus(state: String, detail: String = "", version: String = AppVersion.mine) -> DaemonStatus {
@@ -165,7 +165,7 @@ enum DevTools {
     static func setupCheck() {
         guard let program = AppStore.bundledProgram else { print("setup: this app carries no service program"); exit(1) }
         print("setup: program \(program)")
-        let odd = "/tmp/it's a \"test\" $HOME `x` \\ path/AutoDPI.app"
+        let odd = "/tmp/it's a \"test\" $HOME `x` \\ path/DPIShield.app"
         let cmd = AppStore.carriedCommand(program, ["version", odd])
         // `version` ignores what follows it; the odd word only has to arrive
         // as one word and start nothing.
@@ -239,7 +239,7 @@ enum DevTools {
             let active = AppStore(preview: sampleStatus(state: "active"), log: sampleLog(), networks: sampleNetworks())
             let paused = AppStore(preview: sampleStatus(state: "paused"), log: sampleLog(), networks: sampleNetworks())
             let standby = AppStore(preview: sampleStatus(state: "standby", detail: "başka bir tünel trafiği yönetiyor"), log: sampleLog(), networks: sampleNetworks())
-            let down = AppStore(preview: nil, log: [], networks: [], error: .notRunning("/var/run/autodpi.sock"))
+            let down = AppStore(preview: nil, log: [], networks: [], error: .notRunning("/var/run/dpishield.sock"))
             shot("active-log-light", store: active, tab: .log, dark: false)
             shot("active-log-dark", store: active, tab: .log, dark: true)
             shot("active-list-light", store: active, tab: .list, dark: false)
@@ -262,13 +262,13 @@ enum DevTools {
             if let first = sampleLog().first { hidden.peek(LogRow.key(first)) }
             shot("hidden-log-dark", store: hidden, tab: .log, dark: true)
             shot("hidden-list-light", store: hidden, tab: .list, dark: false)
-            let over = AppStore(preview: nil, log: [], networks: [], error: .notRunning("/var/run/autodpi.sock"))
+            let over = AppStore(preview: nil, log: [], networks: [], error: .notRunning("/var/run/dpishield.sock"))
             over.preview(proxy: LocalProxy(host: "127.0.0.1", port: 8080, alive: false), trialOver: true)
             shot("trial-over-proxy-light", store: over, tab: .log, dark: false)
-            let cut = AppStore(preview: nil, log: [], networks: [], error: .notRunning("/var/run/autodpi.sock"))
+            let cut = AppStore(preview: nil, log: [], networks: [], error: .notRunning("/var/run/dpishield.sock"))
             cut.preview(dnsLeft: true)
             shot("dns-left-light", store: cut, tab: .log, dark: false)
-            let standard = AppStore(preview: nil, log: [], networks: [], error: .denied("/var/run/autodpi.sock"))
+            let standard = AppStore(preview: nil, log: [], networks: [], error: .denied("/var/run/dpishield.sock"))
             shot("standard-account-dark", store: standard, tab: .log, dark: true)
             let live = AppStore(preview: sampleStatus(state: "active"), log: sampleLog(), networks: sampleNetworks())
             live.preview(proxy: LocalProxy(host: "127.0.0.1", port: 8080, alive: true))

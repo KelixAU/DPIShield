@@ -2,10 +2,13 @@ import SwiftUI
 import AppKit
 import CoreImage
 
-/// Where AutoDPI can be supported. The same as internal/donate (Go);
+/// Where DPIShield can be supported. The same as internal/donate (Go);
 /// a test there keeps them the same. An address not set yet says "Soon".
 enum Donate {
-    static let repo = "https://github.com/Shuushi0/AutoDPI"
+    static let repo = "https://github.com/KelixAU/DPIShield"
+    /// Where DPIShield itself can be supported. Empty until there is one: the
+    /// panel shows that option only when it is set.
+    static let mine = ""
     static let sponsors = "https://github.com/sponsors/Shuushi0"
     static let btc = "bc1q6pz0swjw3s9usvad8e5lc8vaqvecjf5lqltmxl"
     static let usdt = "TQMT9wZdSivLBZ9Yp1K45c95um2bqSCBDS"
@@ -54,8 +57,8 @@ struct CoffeePane: View {
 
     private var list: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(loc("AutoDPI ücretsiz ve öyle kalacak. İşinize yaradıysa bir kahve ısmarlayabilirsiniz.",
-                     "AutoDPI is free and stays free. If it is useful to you, you can buy me a coffee."))
+            Text(loc("DPIShield, AutoDPI üzerine kurulu ve ikisi de ücretsiz kalacak. Aşağıdaki bağlantılar AutoDPI'nın yazarına aittir; destek olmak isterseniz yeri burası.",
+                     "DPIShield is built on AutoDPI, and both stay free. The links below belong to AutoDPI's author: this is where you can support him."))
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

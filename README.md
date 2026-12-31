@@ -1,303 +1,64 @@
-# AutoDPI
+# DPIShield
 
-> **Unofficial ECH build.** This fork is upstream AutoDPI plus [PR #8](https://github.com/Shuushi0/AutoDPI/pull/8) (ECH), released here so it can be installed and updated now. Downloads: [Releases](https://github.com/KelixAU/AutoDPI/releases). Not supported by the upstream author: see [FORK.md](FORK.md).
+Your network can see which server your browser connects to. For a site that supports ECH, it should not be able to read the name of the site you asked for, and while DPIShield is running it cannot: the name is encrypted in the handshake, and the DNS lookup that came before it goes over HTTPS.
 
-**AutoDPI opens the sites your network blocks, on macOS and Windows. There is nothing to set up and no VPN
-account: install it and it finds out by itself which sites are blocked and how to open them.**
+For a site that does not support ECH, the name is still visible in the handshake. Nothing on the Mac side can hide that. Those sites go through the fallback engines instead, which are there for a different job: opening sites a network blocks.
 
-**[Download AutoDPI](https://github.com/Shuushi0/AutoDPI/releases)**: a dmg for macOS, a zip for Windows.
+What is not hidden either way is the address of the server you connected to. A site with an address of its own is easier to guess at from that address. A site behind a shared one is much harder to guess.
 
-A small background service for macOS and Windows that gets around **SNI-based DPI blocking and DNS
-poisoning**, system-wide, without a VPN account. It notices when a connection is blocked, repairs that
-very connection, remembers the site for the network you are on, and sends later connections the working
-way. Browsers, any app: it works at the network layer.
+DPIShield is a small menu bar app for macOS that does this. It uses Encrypted Client Hello, the part of TLS that hides the site name inside the encrypted handshake, and it sends DNS lookups over HTTPS, so for those sites the name is not visible in the handshake or in the lookup before it. Sites that do not support ECH, or that a network blocks, go through the same fallback engines AutoDPI uses, and each site is learned once so it opens quickly the next time.
 
-Türkçe: [README.tr.md](README.tr.md)
+## Why it exists
+
+Safari does not support ECH yet. Until Apple ships it, the only way to get it on a Mac is to put a local engine in front of Safari's connections, and that is what this is.
+
+It is built on AutoDPI, and that is not a footnote: the engine ladder, the learning, the menu bar app and the update machinery are AutoDPI's work. DPIShield adds the ECH engine and the pieces it needs. Thank you to its author: https://github.com/Shuushi0/AutoDPI
+
+## What it does
+
+- **Encrypted Client Hello, for sites that publish an ECH key.** The site name inside the TLS handshake is encrypted, so a network that records traffic cannot read which site you opened.
+- **DNS over HTTPS, for everything.** While it runs, the Mac's DNS lookups are answered over HTTPS through the tunnel, so the name is not readable in a plain DNS query either, whatever the site supports.
+- **A fallback that keeps you browsing.** If the ECH engine cannot open a site, the same connection is handed to the normal engines instead of failing. The site opens, and it is learned like any other site, so the next visit goes straight to the engine that works. Nothing to restart, nothing to configure.
+- **Sites without ECH are passed through untouched.** If a site publishes no ECH key, its traffic is tunnelled byte for byte, and the local certificate is never used for it. Its name stays visible in the handshake.
+- **One switch.** Settings has a single control for it, off by default.
+
+## What it installs on your Mac
+
+This part matters, so it is up front rather than buried:
+
+- a root daemon, so the engine can run without asking for a password each time;
+- a local certificate authority, trusted in your system keychain.
+
+That certificate exists for one reason. For Safari to use ECH, the connection has to be terminated locally, and that needs a certificate the Mac trusts. It is used for sites that publish ECH and for nothing else. Traffic to sites that do not publish ECH does not touch it.
+
+To remove all of it, certificate included, in one command:
+
+    sudo "/Library/Application Support/DPIShield/autodpi" uninstall --purge
 
 ## Install
 
-Download from the [Releases page](https://github.com/Shuushi0/AutoDPI/releases).
+1. Download `DPIShield-1.0.0.dmg` from the releases page.
+2. Open it, drag DPIShield to Applications, and open it.
+3. Settings, then turn on Enable ECH.
 
-**macOS (Apple Silicon, macOS 13+)**
-
-1. Open `AutoDPI-<version>.dmg` and drag AutoDPI into Applications.
-2. Open AutoDPI from Applications. The first time, macOS says it cannot check the app (it is not signed
-   with an Apple developer account). Press **Done** in that message (the other button moves the app to
-   the Trash), then open System Settings → Privacy & Security, scroll to the bottom, find the line
-   about AutoDPI and press **Open Anyway**.
-3. The AutoDPI window opens. Press **Install**; your administrator password is asked once. The password
-   window may say that Apple could not verify the script: that is expected, as AutoDPI is not signed by
-   Apple. Or press **Try for 5 Minutes** to see it work without installing (it asks for the password
-   too); its card has **Install Now** and **Stop the Trial**.
-
-The window reads "Active", and from now on AutoDPI lives in the menu bar: the shield with a tick next to
-the clock. Open a site that was blocked: the first try may take a second longer, after that the site is on
-the list.
-
-To remove it: the shield → the power button → **Remove AutoDPI…**. "Remove, Keep the Lists" keeps the
-learned lists, the settings, the logs and the app for a later install; "Remove and Delete Everything"
-deletes them all, along with the app's caches. If you drag the app to the Trash instead, AutoDPI notices
-within a few minutes and asks whether its service should be removed too.
-
-**Windows 10 (1803 or later) or 11, 64-bit**
-
-1. Extract the whole zip to a folder (right-click → Extract All) and double-click **AutoDPI Setup**
-   in it. The programs are not signed, so SmartScreen may say "Windows protected your PC": choose
-   **More info**, then **Run anyway**. On Windows 11, turning Smart App Control off is recommended.
-2. In the window that opens, press **Install** (administrator permission is asked once), or **Try for 5
-   minutes** to see it work without installing (it asks for the permission too); its card has
-   **Install now** and **Stop the trial**.
-
-After the install AutoDPI lives in the notification area and the Start menu, and the folder can be
-deleted; a notification says where the icon is. To remove it: the tray window → the power button →
-**Remove AutoDPI…**, or Settings → Apps → AutoDPI → Uninstall. Both ask whether to keep the learned
-lists, the logs and the settings for a later install or to delete everything. The service, the firewall
-rules and the sign-in entry go either way; deleting everything also deletes what AutoDPI keeps in your
-user folder. The Wintun driver stays, because some VPN programs use it too.
-If your antivirus puts one of the files in quarantine, do not turn the antivirus off: allow the AutoDPI
-folder in it, or open an issue. The window uses the Edge WebView2 runtime (part of Windows 11 and current
-Windows 10); without it the window cannot install AutoDPI and the settings page opens in the browser
-instead.
-
-Turn another VPN off first, Cloudflare WARP included: while a tunnel owns the traffic the service waits
-in standby by itself and engages once it is gone. WARP can stay installed: see **Cloudflare WARP** under
-[How it works](#how-it-works). The same goes for GoodbyeDPI and zapret on Windows: they rewrite the same
-packets, so the service waits until they are closed. The AutoDPI window then says so in red, with a
-button that stops them. Coming from a tool that set a proxy (SpoofDPI on macOS; Psiphon, Ultrasurf or
-ByeDPI's proxy mode on Windows): quit it. When the proxy setting still points at your own computer
-(`127.0.0.1`), the AutoDPI window says so and has a button that turns the setting off; left as it is, no
-site opens with or without AutoDPI.
-
-## The apps
-
-- **macOS menu bar app** (`AutoDPI.app`): a shield in the menu bar, plain like macOS's own icons; its
-  shape tells the state (filled while it works, an outline when it does not; a pause sign while paused, a
-  crossed-out Wi-Fi when offline). The shield colored by the state, as in earlier versions, is a switch
-  away on the settings page, under Options. There it can also write the state beside the icon ("Active",
-  "Paused"). A click opens a popover with the state and a pause button, the current network, counters
-  (list, direct, via engine), the recent events and the learned list with a search field. The eye button
-  puts dots in place of the site names in both. "Open Settings" opens the settings page; the cup shows how
-  to support AutoDPI; the power button shuts the service down and quits (it starts again with the
-  computer; when no service runs it only quits), hides the icon while AutoDPI keeps running, writes a
-  support report, runs the emergency brake or removes AutoDPI. When the service is stopped the popover
-  offers to start it, and when it is not installed, to install it (administrator password).
-- **Windows tray app**: the same shield in the notification area, in color. A click opens a small window
-  with the same content as the macOS popover and the same power button. On Windows 11 22H2 and later the
-  window looks like frosted glass; a switch on the settings page, under Options, makes it plain. A
-  right-click offers to open AutoDPI, pause and resume, the settings page, starting the service (when it
-  is stopped) and shutting it down (when it is stopped, quitting AutoDPI). It starts at every sign-in.
-- **Hiding the icon** (the power button → **Hide the icon, keep running**): the service runs on without
-  it, and opening AutoDPI again (Applications, or the Start menu) brings it back. Tick "Bring it back at
-  the next login" ("…at the next sign-in" on Windows) in the same question to have it gone only until
-  then. While the icon is hidden it comes back by itself if AutoDPI runs into an error that lasts more
-  than a few seconds, and goes again once it is fixed.
-- **Settings page** ("Open Settings" in either app): a local page in the browser, reachable from this
-  computer only. Its tabs:
-  - *Overview*: the state and what it means for traffic, a traffic bar (direct, via engine, passed
-    through), the network, the engine order, the service, the newest list entries and events.
-  - *List*: the learned sites of this network or of all networks, with search, source filter and
-    sorting; add a site by hand or remove one. **Check a site** looks at one site now and says in plain
-    words whether it is blocked here and which engine opens it, and can measure in detail which
-    technique gets through. **Did not open** lists the sites AutoDPI tried and could not open.
-  - *Settings*: engine order with a switch for each engine, decoy SNI, language, re-test interval, hedge
-    delay, QUIC blocking, all engines on silent blocks, local domains, sites to leave alone, the DNS
-    servers and how often to look for updates. Saving asks for administrator permission; when a setting
-    needs it the service restarts by itself, the language and the update check apply at once. On macOS
-    also DNS takeover, and the menu bar icon in color and the state written beside it; the last two apply
-    at once, and so do hiding the site names and the see-through window on Windows 11.
-  - *Maintenance*: refresh the capture, flush DNS, re-test the list, reset open names, restart the
-    service, run the checks, create a support report, try the states (the icon, the window and the page
-    show the one you pick for 20 seconds), clear the logs, reset this network's or every network's
-    learned list (sites added by hand stay), shut the service down or start it, pull the emergency brake,
-    remove AutoDPI. On Windows also look for GoodbyeDPI and zapret and for a proxy setting left behind.
-  - *Log*: the event journal, filtered by kind or searched.
-  - *Buy me a coffee*: how to support AutoDPI.
-
-## Emergency brake
-
-When the internet does not work and AutoDPI may be why: the power button of the menu bar app or the tray
-window → **Emergency Brake: Put the Network Back**. It asks for administrator permission, stops
-everything and puts your network settings back. The service then stays off until the computer restarts or
-you start it again from the app.
-
-## Getting help
-
-Open an issue at <https://github.com/Shuushi0/AutoDPI/issues>. A support report helps (the power button →
-Create a Support Report, or Maintenance → Create a support report on the settings page; it is written to
-your desktop as `autodpi-report.zip`), but it names the sites you opened and issues are public: do not
-attach it there. Say that you have one, and it will be asked for in private.
-
-## Supporting AutoDPI
-
-AutoDPI is free and stays free. If it is useful to you and you want to help keep it going, you can
-sponsor it on [GitHub Sponsors](https://github.com/sponsors/Shuushi0). The Bitcoin and USDT (TRON)
-addresses are under the cup button in the AutoDPI window and on the settings page's **Buy me a coffee**
-tab, with QR codes.
-
-## How it works
-
-```
-app ─► sing-box TUN ─┬─ blocked site on this network ─► engine ─► internet
-       (all traffic)  └─ any other TCP/443 ─► observer ─ tries the real path first;
-                                                          when it is cut, faked or slow, sends the same
-                                                          ClientHello through an engine (first attempt opens),
-                                                          then validates and lists the site
-```
-
-- **Engines**, tried in order: `tlsrec` (splits the ClientHello into two TLS records), `ciadpi` (byedpi
-  desync chain), `tlsspoof` (decoy ClientHello, root only). `tlsfrag` (splits it into TCP segments) is off
-  by default. A listed site starts at the engine that opened it and goes on to the others when that one
-  fails.
-- **Cloudflare WARP** is an optional last engine. Where it is installed and set up, AutoDPI puts it in its
-  local proxy mode and tries it after the others, for connections they do not open; a WARP that is
-  connected as a VPN is left alone. AutoDPI starts WARP when a connection needs it and stops it when it is
-  no longer used. The settings page has a switch for it. AutoDPI does not install WARP and does not accept
-  its terms for you.
-- **Learning is per network** (keyed by the ISP's AS number), stored as registrable domains. A site that
-  opens directly several times in a row is cached in memory and passes through a light path; if it is
-  blocked later, a retry opens it and it is listed. A reset or an injected reply counts as a block at once.
-  A site that gives no answer at all is listed only when that was seen twice, at least five minutes apart,
-  while its server answers under another name and an engine opens the site. A line that is stalled as a
-  whole lists nothing.
-- **DNS**: while active, DNS questions are caught in the TUN and answered over DoH (two resolvers; the
-  first answer is used). On macOS the system resolver also points at 1.1.1.1; your original setting is
-  saved and restored on stop. On Windows the setting is not changed. QUIC is refused only for listed
-  sites so their apps fall back to TCP. IPv6 is captured only when the network has it.
-- **Fail-open**: helper processes die with the daemon, the capture is released if its health checks keep
-  failing, and re-engaging backs off. On a Mac the service and its helpers use under 100 MB of memory and
-  about 3 % of one core on average; more while a lot is being downloaded.
+macOS 13 or later, on Apple Silicon.
 
 ## Updates
 
-When a new version is out, the menu bar app, the tray window and the settings page say so; press
-**Update** and it is downloaded and installed. Nothing installs by itself. Before it goes in, its
-signature is checked and it checks itself on your computer; if the new version does not work, the
-previous one comes back. Your lists and settings stay.
+The app updates itself from its own signed releases, so there is nothing to download by hand after the first install. Each release also brings in the latest changes from AutoDPI: the base is merged in release by release, so fixes and improvements from it keep arriving here. They are not pulled in automatically between releases.
 
-Downloaded by hand: on Windows open **AutoDPI Setup** in the new folder and press **Update**; on macOS
-put the new app in Applications, open it and press **Update the Service** (your password is asked).
+## Limits worth knowing
 
-## Configuration
+- Only sites that publish an ECH key get the hidden name. For every other site the name is still readable in the handshake.
+- The server's address is still visible. ECH hides the name, not where you connected.
+- DNS is only covered while DPIShield is running. With it off, lookups are whatever the Mac would do anyway.
+- QUIC is refused while ECH is on, so a browser that would have used HTTP/3 falls back to TCP.
+- macOS only, Apple Silicon only.
+- If macOS refuses to trust the certificate, the switch turns itself back off and shows the one command that fixes it, rather than leaving ECH on with a certificate nothing trusts.
+- Uploads and form posts are not retried on a second connection, so they wait for the ECH path instead of risking being sent twice.
 
-Everything below is set on the settings page (Settings tab); when a setting needs it, saving restarts the
-service by itself. The page writes `config.json` in the service's folder (`/Library/Application
-Support/AutoDPI/` on macOS, `%ProgramData%\AutoDPI\` on Windows).
+## Licence and credit
 
-| key | default | meaning |
-|---|---|---|
-| `engines` | `["tlsrec","ciadpi","tlsspoof"]` | engine order |
-| `doh_servers` | `["1.1.1.1","1.0.0.1"]` | the DNS servers names are asked of, encrypted (DoH); IP addresses only, for example `9.9.9.9` or `94.140.14.14` |
-| `direct_domains` | `[]` | sites AutoDPI leaves alone: connections to them and to the names under them go out untouched |
-| `dns_takeover` | `true` | point the system resolver at the TUN (macOS) |
-| `block_quic` | `true` | refuse QUIC for listed sites |
-| `escalate_on_silence` | `false` | let a flow that only times out try every engine (networks that drop packets silently) |
-| `local_domains` | `[]` | extra domain suffixes answered by the network's own DNS (company or school networks); `.local`, `.lan`, `.corp`, `.internal`, single-word names and the setup pages of common routers always are |
-| `retest_hours` | `3` | how often listed sites are re-checked |
-| `spoof_sni` | `www.google.com` | decoy name for `tlsspoof` |
-| `update_check_hours` | `24` | how often to look for a newer version; `0`: only when asked |
-| `language` | (the system's) | `"tr"` or `"en"`: the language of the apps and the page |
-| `hedge_ms` | `1200` | when the real path is slower than this, the next engine starts alongside it |
+GPL-3.0, the same licence as AutoDPI, with its notices kept. Built on AutoDPI: https://github.com/Shuushi0/AutoDPI
 
-While AutoDPI is active the system's own DNS setting is not used: a DNS filter on the router, a Pi-hole
-or a provider's family filter does not apply until you pause or stop it. A filter that answers DoH on an
-IP address of its own (for example AdGuard's `94.140.14.14`) can go in DNS servers on the Settings tab.
-Enter it alone: with several servers the first answer is used, whoever gives it. A filter that is reached
-only by a name or a personal link cannot be used.
-
-## What it changes and keeps on your computer
-
-**macOS.** The service (`/Library/LaunchDaemons/com.autodpi.daemon.plist`), the entry that opens the menu
-bar app at login (`/Library/LaunchAgents/com.autodpi.menubar.plist`), the command `/usr/local/bin/autodpi`,
-`/Applications/AutoDPI.app`, and the folder `/Library/Application Support/AutoDPI/` with the program, its
-two helper programs, your settings and the learned lists. While it is active it sets the DNS server of
-your connection to 1.1.1.1 (your own setting is saved and put back) and adds a network interface
-(`utun`) that the traffic goes through.
-
-**Windows.** A service named AutoDPI, the folder `%ProgramData%\AutoDPI\` with the same contents and the
-tray app, an entry that starts the tray app at sign-in, one in the Start menu and one in Settings → Apps,
-and a firewall rule its capture program adds for itself. While it is active it adds a network adapter
-(Wintun); `tlsspoof` loads the WinDivert packet driver.
-
-**Cloudflare WARP.** Where WARP is used as the last engine, it is switched to its local proxy mode, and
-neither its service nor its app starts with the computer any more. Opening the WARP app yourself still
-works. Turning WARP off in AutoDPI, or removing AutoDPI, has its service start with the computer again and
-puts it back in the mode it was in before, disconnected; its app is not put back among the ones opened at
-sign-in.
-
-**What is kept.** The learned lists: the blocked sites it found, per network (named after your internet
-provider). The log (`/var/log/autodpi.log` on macOS, with `autodpi.crash.log` beside it; `autodpi.log` in
-the folder on Windows): the names of sites it repaired, could not open or looked at more closely, with
-the time; at most two files of 5 MB. Clear them under Maintenance on the page; "Remove and Delete
-Everything" deletes them.
-
-**What leaves the computer.** Nothing goes to the project (it has no server). AutoDPI asks Cloudflare (or
-the DNS servers you chose) for names, asks Cloudflare which public address you have and, through a DNS
-question that contains that address, which provider it belongs to (Team Cymru's public directory): that
-is how it tells one network from another. To spot a poisoned answer it also asks your network's own DNS
-servers about a few names. It connects to the sites on the learned list now and then to see whether they
-are still blocked. To notice a login page (a café, a hotel) it asks a test page of Cloudflare for an
-empty answer, without encryption. It asks GitHub whether there is a newer version. Connections that WARP
-opens go through Cloudflare's network.
-
-**Checking a download.** Every release has a `SHA256SUMS` file with the SHA-256 of each download, and
-`SHA256SUMS.sig`, the project's signature over it. An installed AutoDPI checks both by itself before it
-updates.
-
-## Build from source
-
-Needs Go 1.27.5 or newer, the Xcode Command Line Tools (clang and swiftc), curl, zip and a network
-connection, and mingw-w64 for the Windows programs, on an Apple Silicon Mac (`scripts/release.sh` also
-runs the tests and `govulncheck`, and stops when a test fails or a published vulnerability is found).
-Everything the daemon embeds is pinned and checksum-verified: sing-box 1.14.9 is built from source with
-only the parts AutoDPI uses and our own changes (`tools/singbox`, `tools/singbox/patches`), byedpi 0.17.3
-from its release tarball, also with our own fixes (`tools/byedpi/patches`).
-
-```bash
-scripts/release.sh              # dist/release: AutoDPI-dev.dmg, the macOS and Windows zips, SHA256SUMS
-go test -race ./...             # tests; scripts/dev/e2e-notun.sh runs the whole pipeline without root
-```
-
-`scripts/fetch-bins.sh`, `build.sh`, `build-app.sh`, `build-dmg.sh` and the `*-windows.sh` scripts do the
-steps separately; the first `build-dmg.sh` run asks for permission to control Finder.
-
-## Limits
-
-TCP/443 only (UDP-only blocks such as voice calls are not handled); IPv6-only networks are not
-supported; with ECH the SNI is invisible; the macOS build is Apple Silicon only, the Windows build
-amd64 only. This is a root daemon: read the code before running it.
-
-## Legal notice and disclaimer
-
-**Server and data.** AutoDPI runs on your own device. The project operates no server: your traffic does
-not pass through the project, and your browsing, site lists and usage data are not sent to it. The app
-connects to the sites you open, to Cloudflare (1.1.1.1, 1.0.0.1, or the DNS servers you chose) for DNS
-and to learn which network it is on, to your network's DNS servers for connection checks (and to find
-GitHub when those do not answer), and to GitHub for updates (see "What it changes and keeps on your
-computer"). A support report is created only on your computer and is never sent by itself. It can hold
-domain names, DNS rules, hosts entries and local network addresses; look inside before you share it.
-
-**Purpose.** It is meant for personal use and for getting around network-level censorship of lawful
-content. Do not use it for anything illegal, for unauthorized access to other people's accounts or
-systems, or to harm or overload network infrastructure. AutoDPI asks for no account details and logs in
-to no network or service on your behalf.
-
-**Risks.** Getting around filters may break the terms of the network you connect to, such as a dormitory,
-campus, workplace or public Wi-Fi. That can lead to restricted access, a suspended account or disciplinary
-action. Access to some content may be blocked by a court or administrative order. Checking the law where
-you are and the terms of your network is up to you.
-
-**Not a VPN.** AutoDPI does not encrypt your traffic, hide your IP address or make you anonymous. Your
-network and internet provider can still see which servers you connect to.
-
-**Disclaimer.** Use is entirely your own decision and responsibility. The software comes "as is" with no
-warranty; it does not promise that a site will open or that a connection will be uninterrupted or secure.
-As far as the law allows, its authors accept no liability for direct or indirect damage, data loss,
-service interruption or sanctions arising from its use (GPL-3.0, sections 15 and 16). This text is not
-legal advice.
-
-## License
-
-Copyright (C) 2026 Shuushi0.
-
-GPL-3.0-or-later, see [LICENSE](LICENSE). The release binaries bundle sing-box (GPL-3.0-or-later),
-byedpi (MIT) and a few Go modules; see [THIRD_PARTY.md](THIRD_PARTY.md).
+Not affiliated with the AutoDPI project.

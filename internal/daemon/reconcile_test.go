@@ -852,7 +852,7 @@ func TestAHoldFromAnEarlierRunIsGivenBackWithTakeoverOff(t *testing.T) {
 // and the two-line detail in the apps cut the end off.
 func TestBriefReasonKeepsTheCause(t *testing.T) {
 	for in, want := range map[string]string{
-		`decode config at C:\ProgramData\AutoDPI\run\config.json: inbounds[0]: unknown inbound type: tun and something long enough to pass ninety`: "inbounds[0]: unknown inbound type: tun and something long enough to pass ninety",
+		`decode config at C:\ProgramData\DPIShield\run\config.json: inbounds[0]: unknown inbound type: tun and something long enough to pass ninety`: "inbounds[0]: unknown inbound type: tun and something long enough to pass ninety",
 		"start service: configure tun interface: Access is denied.":                                                                                "start service: configure tun interface: Access is denied.",
 		"short": "short",
 	} {

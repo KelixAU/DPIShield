@@ -173,7 +173,7 @@ func TestTurnOnStoppedHalfWayChangesNothing(t *testing.T) {
 	}
 }
 
-// While AutoDPI runs WARP, its service is stopped most of the time: taking the
+// While DPIShield runs WARP, its service is stopped most of the time: taking the
 // engine out has to start it, or WARP would stay in proxy mode with a service
 // that no longer starts with the computer.
 func TestTurnOffWithTheServiceStopped(t *testing.T) {
@@ -191,7 +191,7 @@ func TestTurnOffWithTheServiceStopped(t *testing.T) {
 	}
 }
 
-// A proxy that was connected before AutoDPI used it may have other users: the
+// A proxy that was connected before DPIShield used it may have other users: the
 // service is told not to stop it.
 func TestAProxyInUseIsKept(t *testing.T) {
 	for _, inUse := range []bool{true, false} {

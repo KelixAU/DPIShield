@@ -19,7 +19,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: AutoDPI version / AutoDPI sürümü
+      label: DPIShield version / DPIShield sürümü
       description: "The version line in the app. / Uygulamadaki sürüm satırı."
     validations:
       required: true

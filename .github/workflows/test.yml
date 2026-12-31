@@ -1,4 +1,4 @@
-# The tests on both systems AutoDPI ships for. The Windows half of the code
+# The tests on both systems DPIShield ships for. The Windows half of the code
 # (services, ACLs, the tray, the emergency brake script) compiles on a Mac but runs
 # nowhere there: this is where it does.
 #

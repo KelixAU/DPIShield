@@ -28,13 +28,13 @@ func TestUpdateFromOddLayouts(t *testing.T) {
 		}, false, "B"},
 		{"staging shut", func(t *testing.T, r rig) { mk(t, stagingDir(r.p)); must(t, os.Chmod(stagingDir(r.p), 0)) }, false, "B"},
 		{"staging has an older half-made copy", func(t *testing.T, r rig) {
-			wr(t, filepath.Join(stagingDir(r.p), "AutoDPI.app", "Contents", "old"), "x")
+			wr(t, filepath.Join(stagingDir(r.p), "DPIShield.app", "Contents", "old"), "x")
 		}, false, "B"},
 		{"a file where staging goes", func(t *testing.T, r rig) { wr(t, stagingDir(r.p), "x") }, true, "A"},
 		{"a dangling link where staging goes", func(t *testing.T, r rig) {
 			must(t, os.Symlink(filepath.Join(r.p.Support, "nowhere"), stagingDir(r.p)))
 		}, true, "A"},
-		{"a file where the new app waits", func(t *testing.T, r rig) { wr(t, filepath.Join(stagingDir(r.p), "AutoDPI.app"), "x") }, false, "B"},
+		{"a file where the new app waits", func(t *testing.T, r rig) { wr(t, filepath.Join(stagingDir(r.p), "DPIShield.app"), "x") }, false, "B"},
 		{"no app", func(t *testing.T, r rig) { must(t, os.RemoveAll(AppPath)) }, false, "<missing>"},
 		{"no Applications folder", func(t *testing.T, r rig) { must(t, os.RemoveAll(filepath.Dir(AppPath))) }, false, "<missing>"},
 		{"the app is a link", func(t *testing.T, r rig) {
@@ -43,7 +43,7 @@ func TestUpdateFromOddLayouts(t *testing.T) {
 		}, false, "B"},
 		{"the app is a dangling link", func(t *testing.T, r rig) {
 			must(t, os.RemoveAll(AppPath))
-			must(t, os.Symlink("/nowhere/AutoDPI.app", AppPath))
+			must(t, os.Symlink("/nowhere/DPIShield.app", AppPath))
 		}, false, "<missing>"},
 		{"the app is a plain file", func(t *testing.T, r rig) { must(t, os.RemoveAll(AppPath)); wr(t, AppPath, "x") }, true, "<missing>"},
 		{"the app is an empty folder", func(t *testing.T, r rig) { must(t, os.RemoveAll(AppPath)); mk(t, AppPath) }, false, "B"},
@@ -98,7 +98,7 @@ func TestUpdateFromOddLayouts(t *testing.T) {
 func TestReplaceTreeCrashAtEveryStep(t *testing.T) {
 	for at := 1; ; at++ {
 		r := newRig(t)
-		src := filepath.Join(r.stageVersion(t, "B").Dir, "AutoDPI.app")
+		src := filepath.Join(r.stageVersion(t, "B").Dir, "DPIShield.app")
 		j := &injector{at: at}
 		j.hook(t)
 		crashed, op := j.run(func() { must(t, ReplaceTree(r.p, src, AppPath, os.Getuid())) })
@@ -113,7 +113,7 @@ func TestReplaceTreeCrashAtEveryStep(t *testing.T) {
 		// the service starts in between (the app's own repair is another install)
 		r.reboot(t)
 		t.Logf("stopped before %q, after the service's start: app %s", op, r.app())
-		must(t, ReplaceTree(r.p, filepath.Join(r.stageVersion(t, "B").Dir, "AutoDPI.app"), AppPath, os.Getuid()))
+		must(t, ReplaceTree(r.p, filepath.Join(r.stageVersion(t, "B").Dir, "DPIShield.app"), AppPath, os.Getuid()))
 		if r.app() != "B" {
 			t.Errorf("stopped before %q, installed again: %s", op, r.app())
 		}

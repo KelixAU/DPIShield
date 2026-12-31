@@ -99,7 +99,7 @@ func newRig(t *testing.T) rig {
 	root := t.TempDir()
 	p := paths.Set{Support: root, Installed: filepath.Join(root, "autodpi")}
 	old := AppPath
-	AppPath = filepath.Join(root, "Applications", "AutoDPI.app")
+	AppPath = filepath.Join(root, "Applications", "DPIShield.app")
 	t.Cleanup(func() { AppPath = old })
 	must(t, os.MkdirAll(filepath.Join(AppPath, "Contents"), 0o755))
 	must(t, os.WriteFile(p.Installed, []byte("A"), 0o755))
@@ -110,9 +110,9 @@ func newRig(t *testing.T) rig {
 func (r rig) stageVersion(t *testing.T, v string) Staged {
 	stage := filepath.Join(r.p.Support, "update", "stage")
 	_ = os.RemoveAll(stage)
-	must(t, os.MkdirAll(filepath.Join(stage, "AutoDPI.app", "Contents"), 0o755))
+	must(t, os.MkdirAll(filepath.Join(stage, "DPIShield.app", "Contents"), 0o755))
 	must(t, os.WriteFile(filepath.Join(stage, "autodpi"), []byte(v), 0o755))
-	must(t, os.WriteFile(filepath.Join(stage, "AutoDPI.app", "Contents", "v"), []byte(v), 0o644))
+	must(t, os.WriteFile(filepath.Join(stage, "DPIShield.app", "Contents", "v"), []byte(v), 0o644))
 	return Staged{Version: v, Dir: stage}
 }
 

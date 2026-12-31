@@ -160,7 +160,7 @@ func dropRule(t *testing.T, cfg map[string]any, want map[string]any) {
 }
 
 // lanIPv4 is an IPv4 address of this machine that is not loopback and not on
-// a point-to-point interface (a VPN's, or the installed AutoDPI's own TUN).
+// a point-to-point interface (a VPN's, or the installed DPIShield's own TUN).
 func lanIPv4() (net.IP, bool) {
 	ifs, err := net.Interfaces()
 	if err != nil {

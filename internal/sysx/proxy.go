@@ -10,7 +10,7 @@ import (
 // LocalProxy is a system proxy setting that points at this computer. Tools
 // that work as a local proxy (SpoofDPI, Psiphon, Ultrasurf, ByeDPI's proxy
 // mode) set one, and leave it behind when they are killed: then no site
-// opens, with AutoDPI or without it. Alive says whether something still
+// opens, with DPIShield or without it. Alive says whether something still
 // answers there.
 type LocalProxy struct {
 	Host  string `json:"host"`

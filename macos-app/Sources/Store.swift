@@ -146,7 +146,7 @@ final class AppStore: ObservableObject {
     }
 
     /// Where the service keeps the user's DNS setting while it holds it.
-    nonisolated static let dnsSaved = "/Library/Application Support/AutoDPI/dns-saved.json"
+    nonisolated static let dnsSaved = "/Library/Application Support/DPIShield/dns-saved.json"
 
     /// Nothing is installed or running, and the DNS setting of a trial that
     /// was cut short (the Mac was shut down in the middle of it) was never
@@ -332,7 +332,7 @@ final class AppStore: ObservableObject {
             case .success(let u):
                 if action == "check" {
                     if !u.error.isEmpty { self.showUpdateResult(loc("Denetlenemedi: \(u.error)", "The check failed: \(u.error)"), isError: true) }
-                    else if u.latest.isEmpty { self.showUpdateResult(loc("AutoDPI güncel.", "AutoDPI is up to date.")) }
+                    else if u.latest.isEmpty { self.showUpdateResult(loc("DPIShield güncel.", "DPIShield is up to date.")) }
                     else { self.showUpdateResult(loc("Sürüm \(u.latest) hazır.", "Version \(u.latest) is out.")) }
                 } else if action == "install" {
                     self.showInfo(loc("Güncelleme başladı; servis birazdan yeniden başlayacak.", "The update started; the service restarts shortly."))
@@ -377,7 +377,7 @@ final class AppStore: ObservableObject {
     }
 
     /// The launchd job of the system service (internal/paths Label).
-    nonisolated static let serviceLabel = "com.autodpi.daemon"
+    nonisolated static let serviceLabel = "com.kelixau.dpishield.daemon"
     /// AUTODPI_PLIST is for rendering the app's states on a Mac that has
     /// the service installed (DevTools --render).
     static let plistPath = ProcessInfo.processInfo.environment["AUTODPI_PLIST"] ?? "/Library/LaunchDaemons/\(serviceLabel).plist"
@@ -415,7 +415,7 @@ final class AppStore: ObservableObject {
     /// prompt included. Without texts of its own it speaks of starting the
     /// service.
     nonisolated static func runAdmin(_ sh: String, prompt: String? = nil, cancelled: String? = nil, failed: String? = nil) -> String? {
-        let prompt = prompt ?? loc("AutoDPI servisini başlatmak için yönetici izni gerekiyor.", "AutoDPI needs administrator permission to start its service.")
+        let prompt = prompt ?? loc("DPIShield servisini başlatmak için yönetici izni gerekiyor.", "DPIShield needs administrator permission to start its service.")
         return runScript(appleScript(sh, admin: true, prompt: prompt), cancelled: cancelled, failed: failed)
     }
 
@@ -477,9 +477,9 @@ final class AppStore: ObservableObject {
     }
 
     /// The installed service program.
-    nonisolated static let installedProgram = "/Library/Application Support/AutoDPI/autodpi"
+    nonisolated static let installedProgram = "/Library/Application Support/DPIShield/autodpi"
     /// Where install puts this app.
-    nonisolated static let installedApp = "/Applications/AutoDPI.app"
+    nonisolated static let installedApp = "/Applications/DPIShield.app"
 
     /// Whether the app in /Applications is the build this copy is. Read from
     /// its file: Bundle keeps what it read the first time.
@@ -500,12 +500,12 @@ final class AppStore: ObservableObject {
 
     /// Where a trial keeps its copy of the program while it runs (the
     /// settings page runs from it then), and its log.
-    nonisolated static let trialDir = "/Library/Application Support/AutoDPI/trial"
+    nonisolated static let trialDir = "/Library/Application Support/DPIShield/trial"
     /// In /var/log, not /tmp: the trial runs as root, and a fixed name in a
     /// folder anyone can write to could be a link to somewhere else.
-    nonisolated static let trialLog = "/var/log/autodpi-deneme.log"
+    nonisolated static let trialLog = "/var/log/dpishield-deneme.log"
 
-    /// Runs AutoDPI for five minutes without installing it, as on Windows:
+    /// Runs DPIShield for five minutes without installing it, as on Windows:
     /// it stops by itself and puts the network back. The program runs from a
     /// copy (see carriedCommand), which goes once the trial is over.
     func startTrial() {
@@ -520,7 +520,7 @@ final class AppStore: ObservableObject {
         Task { [weak self] in
             let err: String? = await Task.detached {
                 AppStore.runAdmin(cmd,
-                    prompt: loc("AutoDPI'ı beş dakika denemek için yönetici izni gerekiyor.", "AutoDPI needs administrator permission for the five-minute trial."),
+                    prompt: loc("DPIShield'i beş dakika denemek için yönetici izni gerekiyor.", "DPIShield needs administrator permission for the five-minute trial."),
                     cancelled: loc("Yönetici izni iptal edildi; deneme başlamadı.", "Administrator permission was cancelled; the trial did not start."),
                     failed: loc("Deneme başlamadı: ", "The trial did not start: "))
             }.value
@@ -637,7 +637,7 @@ final class AppStore: ObservableObject {
         Task { [weak self] in
             let err: String? = await Task.detached {
                 AppStore.runAdmin(cmd,
-                    prompt: loc("Proxy ayarını kapatmak için yönetici izni gerekiyor.", "AutoDPI needs administrator permission to turn the proxy setting off."),
+                    prompt: loc("Proxy ayarını kapatmak için yönetici izni gerekiyor.", "DPIShield needs administrator permission to turn the proxy setting off."),
                     cancelled: loc("Yönetici izni iptal edildi; proxy ayarı değişmedi.", "Administrator permission was cancelled; the proxy setting was not changed."),
                     failed: loc("Proxy ayarı kapatılamadı: ", "The proxy setting was not turned off: "))
             }.value
@@ -676,7 +676,7 @@ final class AppStore: ObservableObject {
     }
     @Published private var starDue = false
 
-    /// Only while AutoDPI works and has opened something, and never beside
+    /// Only while DPIShield works and has opened something, and never beside
     /// a card that has something to say.
     var showsStar: Bool {
         guard starDue, state == .active, let s = status else { return false }
@@ -727,10 +727,10 @@ final class AppStore: ObservableObject {
     // MARK: the icon
 
     /// Started by the service for an error (--problem): the app quits once
-    /// the error is over, unless the user has opened AutoDPI meanwhile.
+    /// the error is over, unless the user has opened DPIShield meanwhile.
     var problemMode = false
 
-    /// The user opened AutoDPI while this copy ran: it stays, and the icon
+    /// The user opened DPIShield while this copy ran: it stays, and the icon
     /// is no longer hidden.
     func openedByHand() {
         problemMode = false
@@ -800,7 +800,7 @@ final class AppStore: ObservableObject {
     }
 
     /// UserDefaults key: the icon was hidden; the login entry then leaves it
-    /// hidden, and opening AutoDPI from Applications brings it back.
+    /// hidden, and opening DPIShield from Applications brings it back.
     nonisolated static let hiddenKey = "iconHidden"
 
     /// "Hide the icon, keep running": the menu bar app quits; the service
@@ -809,8 +809,8 @@ final class AppStore: ObservableObject {
     func confirmHide() {
         let a = NSAlert()
         a.messageText = loc("Simge gizlensin mi?", "Hide the icon?")
-        a.informativeText = loc("Simge menü çubuğundan kalkar. AutoDPI arka planda çalışmaya devam eder.\n\nSimgeyi geri getirmek için Uygulamalar klasöründen AutoDPI'ı açın.",
-                                "The icon leaves the menu bar. AutoDPI keeps running in the background.\n\nOpen AutoDPI from the Applications folder to bring the icon back.")
+        a.informativeText = loc("Simge menü çubuğundan kalkar. DPIShield arka planda çalışmaya devam eder.\n\nSimgeyi geri getirmek için Uygulamalar klasöründen DPIShield'i açın.",
+                                "The icon leaves the menu bar. DPIShield keeps running in the background.\n\nOpen DPIShield from the Applications folder to bring the icon back.")
         a.showsSuppressionButton = true
         a.suppressionButton?.title = loc("Bir sonraki oturum açılışında geri gelsin", "Bring it back at the next login")
         a.suppressionButton?.state = .off
@@ -902,8 +902,8 @@ final class AppStore: ObservableObject {
         Task { [weak self] in
             let err: String? = await Task.detached {
                 AppStore.runAdmin(cmd,
-                    prompt: loc("AutoDPI'ı kurmak için yönetici izni gerekiyor.", "AutoDPI needs administrator permission to install."),
-                    cancelled: loc("Yönetici izni iptal edildi; AutoDPI kurulmadı.", "Administrator permission was cancelled; AutoDPI was not installed."),
+                    prompt: loc("DPIShield'i kurmak için yönetici izni gerekiyor.", "DPIShield needs administrator permission to install."),
+                    cancelled: loc("Yönetici izni iptal edildi; DPIShield kurulmadı.", "Administrator permission was cancelled; DPIShield was not installed."),
                     failed: loc("Kurulamadı: ", "Not installed: "))
             }.value
             guard let self else { return }
@@ -915,7 +915,7 @@ final class AppStore: ObservableObject {
             if (bundle as NSString).standardizingPath != Self.installedApp, !Self.isInPlace {
                 // The service is in, the app could not be copied (install
                 // only warns about it). Quitting now left nothing on screen.
-                self.showActionError(loc("Servis kuruldu ve çalışıyor, ama uygulama Uygulamalar klasörüne kopyalanamadı. AutoDPI'ı oraya kendiniz sürükleyin.", "The service is installed and running, but the app could not be copied to the Applications folder. Drag AutoDPI there yourself."), seconds: 60)
+                self.showActionError(loc("Servis kuruldu ve çalışıyor, ama uygulama Uygulamalar klasörüne kopyalanamadı. DPIShield'i oraya kendiniz sürükleyin.", "The service is installed and running, but the app could not be copied to the Applications folder. Drag DPIShield there yourself."), seconds: 60)
                 await self.refresh()
                 self.busy = false
                 return
@@ -930,7 +930,7 @@ final class AppStore: ObservableObject {
                 try? await Task.sleep(nanoseconds: 500_000_000)
             }
             if self.status != nil {
-                self.showInfo(loc("Kuruldu. AutoDPI her açılışta kendiliğinden başlar; simgesi menü çubuğunda.", "Installed. AutoDPI starts by itself at every boot; its icon is in the menu bar."), seconds: 10)
+                self.showInfo(loc("Kuruldu. DPIShield her açılışta kendiliğinden başlar; simgesi menü çubuğunda.", "Installed. DPIShield starts by itself at every boot; its icon is in the menu bar."), seconds: 10)
             }
             self.busy = false
         }
@@ -939,7 +939,7 @@ final class AppStore: ObservableObject {
     /// The emergency brake script: the copy install keeps in the service's
     /// folder, or the one this app carries.
     nonisolated static var brakeScript: String? {
-        var candidates = ["/Library/Application Support/AutoDPI/restore-network.sh"]
+        var candidates = ["/Library/Application Support/DPIShield/restore-network.sh"]
         if let r = Bundle.main.resourcePath { candidates.append((r as NSString).appendingPathComponent("restore-network.sh")) }
         return candidates.first { FileManager.default.isReadableFile(atPath: $0) }
     }
@@ -948,14 +948,14 @@ final class AppStore: ObservableObject {
 
     /// Asks first, then stops everything and puts the network back, under
     /// the administrator prompt. For the day the internet does not work and
-    /// AutoDPI may be why.
+    /// DPIShield may be why.
     func confirmBrake() {
         guard !busy, canBrake else { return }
         let a = NSAlert()
         a.alertStyle = .warning
         a.messageText = loc("Acil fren kullanılsın mı?", "Use the emergency brake?")
-        a.informativeText = loc("AutoDPI durdurulur ve ağ ayarlarınız (DNS) eski hâline getirilir. İnternetiniz AutoDPI yüzünden çalışmıyorsa bunu kullanın. Servis, bilgisayar yeniden açılana ya da siz yeniden başlatana kadar kapalı kalır.",
-                                "AutoDPI is stopped and your network settings (DNS) are put back. Use this when your internet does not work because of AutoDPI. The service stays off until the computer restarts or you start it again.")
+        a.informativeText = loc("DPIShield durdurulur ve ağ ayarlarınız (DNS) eski hâline getirilir. İnternetiniz DPIShield yüzünden çalışmıyorsa bunu kullanın. Servis, bilgisayar yeniden açılana ya da siz yeniden başlatana kadar kapalı kalır.",
+                                "DPIShield is stopped and your network settings (DNS) are put back. Use this when your internet does not work because of DPIShield. The service stays off until the computer restarts or you start it again.")
         a.addButton(withTitle: loc("Acil freni kullan", "Use the Brake"))
         a.addButton(withTitle: loc("Vazgeç", "Cancel"))
         a.buttons[1].keyEquivalent = "\u{1b}" // Esc: macOS gives it only to a button named "Cancel"
@@ -976,7 +976,7 @@ final class AppStore: ObservableObject {
         Task { [weak self] in
             let err: String? = await Task.detached {
                 AppStore.runAdmin(cmd,
-                    prompt: loc("Ağı eski hâline getirmek için yönetici izni gerekiyor.", "AutoDPI needs administrator permission to put the network back."),
+                    prompt: loc("Ağı eski hâline getirmek için yönetici izni gerekiyor.", "DPIShield needs administrator permission to put the network back."),
                     cancelled: loc("Yönetici izni iptal edildi; hiçbir şey değiştirilmedi.", "Administrator permission was cancelled; nothing was changed."),
                     failed: loc("Acil fren tamamlanamadı: ", "The emergency brake did not finish: "))
             }.value
@@ -1000,7 +1000,7 @@ final class AppStore: ObservableObject {
         guard !busy else { return }
         let a = NSAlert()
         a.alertStyle = .warning
-        a.messageText = loc("AutoDPI kaldırılsın mı?", "Remove AutoDPI?")
+        a.messageText = loc("DPIShield kaldırılsın mı?", "Remove DPIShield?")
         a.informativeText = loc("Servis durdurulur ve kaldırılır; ağ ayarlarınız eski hâline döner.\n\nÖğrenilen listeler, günlükler, ayarlar ve bu uygulama sonraki bir kurulum için saklanabilir ya da silinebilir.",
                                 "The service is stopped and removed; your network settings go back to what they were.\n\nThe learned lists, the logs, the settings and this app can be kept for a later install, or deleted.")
         a.addButton(withTitle: loc("Kaldır, listeler kalsın", "Remove, Keep the Lists"))
@@ -1031,21 +1031,21 @@ final class AppStore: ObservableObject {
             cmd = Self.carriedCommand(program, args)
         } else {
             busy = false
-            showActionError(loc("Kaldırma programı bulunamadı.", "The program that removes AutoDPI was not found."), seconds: 20)
+            showActionError(loc("Kaldırma programı bulunamadı.", "The program that removes DPIShield was not found."), seconds: 20)
             return
         }
         Task { [weak self] in
             let err: String? = await Task.detached {
                 AppStore.runAdmin(cmd,
-                    prompt: loc("AutoDPI'ı kaldırmak için yönetici izni gerekiyor.", "AutoDPI needs administrator permission to remove itself."),
-                    cancelled: loc("Yönetici izni iptal edildi; AutoDPI kaldırılmadı.", "Administrator permission was cancelled; AutoDPI was not removed."),
+                    prompt: loc("DPIShield'i kaldırmak için yönetici izni gerekiyor.", "DPIShield needs administrator permission to remove itself."),
+                    cancelled: loc("Yönetici izni iptal edildi; DPIShield kaldırılmadı.", "Administrator permission was cancelled; DPIShield was not removed."),
                     failed: loc("Kaldırılamadı: ", "Not removed: "))
             }.value
             guard let self else { return }
             if let err {
                 self.showActionError(err, seconds: 20)
             } else if !purge {
-                self.showInfo(loc("AutoDPI kaldırıldı; ağ ayarlarınız eski hâline döndü.", "AutoDPI was removed; your network settings are back to what they were."), seconds: 12)
+                self.showInfo(loc("DPIShield kaldırıldı; ağ ayarlarınız eski hâline döndü.", "DPIShield was removed; your network settings are back to what they were."), seconds: 12)
             }
             if err == nil && purge {
                 // Reached by a copy run from elsewhere (the disk image, say);

@@ -1,4 +1,4 @@
-// Package ech is AutoDPI's Encrypted Client Hello engine.
+// Package ech is DPIShield's Encrypted Client Hello engine.
 //
 // It speaks SOCKS5 to sing-box, which routes TCP 443 here when the engine is
 // switched on. For each connection it asks a DoH resolver for the destination's
@@ -56,7 +56,7 @@ type Options struct {
 	// answer before an engine is tried alongside it. Zero uses the same
 	// millisecond the observer uses (config hedge_ms).
 	Hedge time.Duration
-	// Ladder is AutoDPI's own engines, asked for at the moment they are
+	// Ladder is DPIShield's own engines, asked for at the moment they are
 	// needed: they come and go (WARP rests, ciadpi is woken). Nil leaves the
 	// engine with no fallback: a connection it cannot open stays closed.
 	Ladder func() []LadderEngine
@@ -651,7 +651,7 @@ func loadOrCreateCA(certPath, keyPath string) (*authority, error) {
 	}
 	tmpl := &x509.Certificate{
 		SerialNumber:          big.NewInt(1),
-		Subject:               pkix.Name{CommonName: "AutoDPI ECH CA", Organization: []string{"AutoDPI"}},
+		Subject:               pkix.Name{CommonName: "DPIShield ECH CA", Organization: []string{"DPIShield"}},
 		NotBefore:             time.Now().Add(-time.Hour),
 		NotAfter:              time.Now().AddDate(5, 0, 0),
 		IsCA:                  true,

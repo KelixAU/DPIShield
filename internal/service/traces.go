@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// "Remove and delete everything" also takes what AutoDPI wrote into the
+// "Remove and delete everything" also takes what DPIShield wrote into the
 // users' own folders: the window's browser data, the helpers a measurement
 // unpacked, the app's settings, temporary files an interrupted run left.
 
@@ -42,7 +42,7 @@ const (
 	eightDigits = sixDigits + "[0-9][0-9]"
 )
 
-// trace is something AutoDPI may have left under a user's folder: a path
+// trace is something DPIShield may have left under a user's folder: a path
 // with forward slashes whose last element may be a pattern.
 type trace struct {
 	path string

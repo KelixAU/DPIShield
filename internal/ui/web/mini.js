@@ -97,13 +97,13 @@ function setState(cls, title, glyph) {
 }
 
 // quitOnly: no service answers, so there is none to shut down, and the power
-// menu's first item only closes AutoDPI (the Windows app; as on macOS).
+// menu's first item only closes DPIShield (the Windows app; as on macOS).
 let quitOnly = false;
 function nameShutdown() {
   const b = pop.querySelector('[data-act="shutdown"]');
   const hasIcon = tray.includes("quit"); // a plain `autodpi ui` has no icon to close
   b.textContent = !hasIcon ? T("Servisi kapat", "Shut down the service")
-    : quitOnly ? T("AutoDPI'dan çık", "Quit AutoDPI") : T("Servisi kapat ve çık", "Shut down the service and quit");
+    : quitOnly ? T("DPIShield'den çık", "Quit DPIShield") : T("Servisi kapat ve çık", "Shut down the service and quit");
   // Nothing to shut down before the install; a trial's service can be.
   b.hidden = quitOnly && !(hasIcon || (setup && setup.installed));
   b.disabled = !!working; // not in the middle of an install, as on macOS
@@ -130,7 +130,7 @@ async function loadStatus() {
     $("downtitle").textContent = title;
     $("downlead").textContent = lead;
     $("downerr").textContent = e.kind === "gone" ? "" : e.message;
-    // The Windows window sets AutoDPI up itself: a service that is not
+    // The Windows window sets DPIShield up itself: a service that is not
     // installed gets an Install button, not a line to type somewhere.
     await loadSetup();
     quitOnly = e.kind !== "busy";
@@ -138,7 +138,7 @@ async function loadStatus() {
     // While a setup action runs the view stays: the service is half there
     // for a moment during an install, and "Start the service" must not show.
     // Only an install or a trial: during a removal or the emergency brake
-    // of an installed AutoDPI this would say "not installed yet".
+    // of an installed DPIShield this would say "not installed yet".
     const fresh = startable && canSetup("install") && (!setup.installed || workingAct === "install" || workingAct === "trial" || workingAct === "trial-install");
     const starting = trialStarting > 0 && Date.now() - trialStarting < 25000;
     if (trialStarting && !starting) {
@@ -148,17 +148,17 @@ async function loadStatus() {
     }
     $("down").classList.toggle("fresh", fresh);
     if (fresh) {
-      let title = T("AutoDPI henüz kurulmadı", "AutoDPI is not installed yet");
+      let title = T("DPIShield henüz kurulmadı", "DPIShield is not installed yet");
       let text = T("Kur'a basın; yönetici izni bir kez sorulur. Servis her açılışta kendiliğinden başlar.", "Press Install; administrator permission is asked once. The service then starts by itself at every boot.");
       if (braked) {
         title = T("Acil fren uygulandı", "The emergency brake was applied");
-        text = T("AutoDPI durduruldu ve ağ ayarlarınız (DNS) eski hâline getirildi.", "AutoDPI was stopped and your network settings (DNS) were put back.");
+        text = T("DPIShield durduruldu ve ağ ayarlarınız (DNS) eski hâline getirildi.", "DPIShield was stopped and your network settings (DNS) were put back.");
       } else if (trialOver) {
         title = T("Deneme bitti", "The trial is over");
-        text = T("AutoDPI kapandı ve ağ ayarlarınız eski hâline döndü. Sürekli kullanmak için Kur'a basın; yönetici izni bir kez sorulur.", "AutoDPI has stopped and your network settings are back to what they were. To keep it, press Install; administrator permission is asked once.");
+        text = T("DPIShield kapandı ve ağ ayarlarınız eski hâline döndü. Sürekli kullanmak için Kur'a basın; yönetici izni bir kez sorulur.", "DPIShield has stopped and your network settings are back to what they were. To keep it, press Install; administrator permission is asked once.");
       }
       if (starting) text = T("Deneme başlatılıyor…", "Starting the trial…");
-      $("downtitle").textContent = working ? T("AutoDPI henüz kurulmadı", "AutoDPI is not installed yet") : title;
+      $("downtitle").textContent = working ? T("DPIShield henüz kurulmadı", "DPIShield is not installed yet") : title;
       $("downerr").textContent = working || text;
       $("downlead").textContent = "";
       $("badgetext").textContent = T("Kurulu değil", "Not installed"); // nothing to reach yet
@@ -176,8 +176,8 @@ async function loadStatus() {
     // Opened from inside the zip: nothing here can work until it is unpacked.
     if (setup && setup.zip) {
       $("downtitle").textContent = T("Önce zip'i çıkarın", "Unpack the zip first");
-      $("downerr").textContent = T("AutoDPI zip dosyasının içinden açıldı ve yanındaki dosyaları göremiyor. Bu pencereyi kapatın, indirdiğiniz zip'e sağ tıklayıp Tümünü ayıkla'yı seçin, sonra çıkan klasördeki AutoDPI Setup'ı açın.",
-        "AutoDPI was opened from inside the zip file and cannot see the files that come with it. Close this window, right-click the zip you downloaded, choose Extract All, then open AutoDPI Setup in the folder that comes out.");
+      $("downerr").textContent = T("DPIShield zip dosyasının içinden açıldı ve yanındaki dosyaları göremiyor. Bu pencereyi kapatın, indirdiğiniz zip'e sağ tıklayıp Tümünü ayıkla'yı seçin, sonra çıkan klasördeki DPIShield Setup'ı açın.",
+        "DPIShield was opened from inside the zip file and cannot see the files that come with it. Close this window, right-click the zip you downloaded, choose Extract All, then open DPIShield Setup in the folder that comes out.");
       $("downlead").textContent = "";
       $("badgetext").textContent = T("Kurulu değil", "Not installed");
       $("setupbtns").hidden = $("startsvc").hidden = $("installhint").hidden = true;
@@ -185,7 +185,7 @@ async function loadStatus() {
     }
     if (braked && !fresh && !working) {
       $("downtitle").textContent = T("Acil fren uygulandı", "The emergency brake was applied");
-      $("downerr").textContent = T("AutoDPI durduruldu ve ağ ayarlarınız (DNS) eski hâline getirildi.", "AutoDPI was stopped and your network settings (DNS) were put back.")
+      $("downerr").textContent = T("DPIShield durduruldu ve ağ ayarlarınız (DNS) eski hâline getirildi.", "DPIShield was stopped and your network settings (DNS) were put back.")
         + ($("startsvc").hidden ? "" : T(" Yeniden açmak için Servisi başlat'a basın.", " Press Start the service to switch it back on."));
     }
     $("down").hidden = startable && needsRepair(); // now that setup is known
@@ -251,8 +251,8 @@ async function loadStatus() {
   // The process number is for a report, not for the line: with it the uptime
   // did not fit any more.
   const up = T("çalışma süresi ", "up ") + s.uptime;
-  $("updated").textContent = "AutoDPI " + s.version + " · " + up;
-  $("updated").title = "AutoDPI " + s.version + " · pid " + s.pid + " · " + up + "\n" + T("Son güncelleme ", "Last update ") + clock.format(new Date());
+  $("updated").textContent = "DPIShield " + s.version + " · " + up;
+  $("updated").title = "DPIShield " + s.version + " · pid " + s.pid + " · " + up + "\n" + T("Son güncelleme ", "Last update ") + clock.format(new Date());
   renderUpdate(s.update);
   conflictAtOpen = ""; // the service answers: it says itself whether one runs
   quitOnly = false;
@@ -263,7 +263,7 @@ async function loadStatus() {
 }
 
 // The star card: the Windows app says when it is time (setup.star: after some
-// hours of use, and again some time after "Later"). Only while AutoDPI works
+// hours of use, and again some time after "Later"). Only while DPIShield works
 // and has opened something, and never beside a card that has something to say.
 function renderStar(useful) {
   const others = ["updbanner", "conflictcard", "proxycard", "foldupd", "trialcard"];
@@ -287,7 +287,7 @@ let conflictAtOpen = "";
 let conflictBusy = false;
 let conflictStopped = 0; // when a stop went through: the service notices on its next pass
 // A proxy setting left behind by another tool (Psiphon, Ultrasurf, ByeDPI's
-// proxy mode): with nothing answering there no site opens, and AutoDPI gets
+// proxy mode): with nothing answering there no site opens, and DPIShield gets
 // the blame.
 function renderProxy(p) {
   $("proxycard").hidden = !p;
@@ -295,8 +295,8 @@ function renderProxy(p) {
   const at = p.host + ":" + p.port;
   $("proxytitle").textContent = p.alive ? T("Sistem proxy'si açık", "The system proxy is on") : T("Eski proxy ayarı kalmış", "A proxy setting was left behind");
   $("proxytext").textContent = p.alive
-    ? T("Tarayıcılar " + at + " adresindeki bir programdan geçiyor. AutoDPI ile birlikte gerekmez; ikisi aynı işi yapar.", "Browsers go through a program at " + at + ". With AutoDPI it is not needed: both do the same job.")
-    : T("Ayarlar, " + at + " adresinde artık çalışmayan bir programı gösteriyor. Bu yüzden siteler AutoDPI olsa da olmasa da açılmaz.", "The settings point at " + at + ", where no program runs any more. Because of that no site opens, with AutoDPI or without it.");
+    ? T("Tarayıcılar " + at + " adresindeki bir programdan geçiyor. DPIShield ile birlikte gerekmez; ikisi aynı işi yapar.", "Browsers go through a program at " + at + ". With DPIShield it is not needed: both do the same job.")
+    : T("Ayarlar, " + at + " adresinde artık çalışmayan bir programı gösteriyor. Bu yüzden siteler DPIShield olsa da olmasa da açılmaz.", "The settings point at " + at + ", where no program runs any more. Because of that no site opens, with DPIShield or without it.");
 }
 $("proxyclear").onclick = async () => {
   $("proxyclear").disabled = true;
@@ -318,19 +318,19 @@ function renderExtras(live) {
   $("foldupd").hidden = !up;
   if (up) {
     $("foldupdtext").textContent = setup.repair
-      ? T("Kurulu AutoDPI'ın program dosyası yerinde değil; antivirüsünüz karantinaya almış olabilir. Antivirüste AutoDPI klasörüne izin verin, sonra Güncelle'ye basın. Listeleriniz ve ayarlarınız kalır.", "The installed AutoDPI's program file is missing; your antivirus may have put it in quarantine. Allow the AutoDPI folder in your antivirus, then press Update. Your lists and settings stay.")
+      ? T("Kurulu DPIShield'in program dosyası yerinde değil; antivirüsünüz karantinaya almış olabilir. Antivirüste DPIShield klasörüne izin verin, sonra Güncelle'ye basın. Listeleriniz ve ayarlarınız kalır.", "The installed DPIShield's program file is missing; your antivirus may have put it in quarantine. Allow the DPIShield folder in your antivirus, then press Update. Your lists and settings stay.")
       : setup.same
-      ? T("Bu klasördeki AutoDPI " + setup.version + ", kurulu olandan farklı bir derleme. Güncelle'ye basın; yönetici izni bir kez sorulur. Listeleriniz ve ayarlarınız kalır.", "The AutoDPI in this folder (" + setup.version + ") is a different build from the one installed. Press Update; administrator permission is asked once. Your lists and settings stay.")
+      ? T("Bu klasördeki DPIShield " + setup.version + ", kurulu olandan farklı bir derleme. Güncelle'ye basın; yönetici izni bir kez sorulur. Listeleriniz ve ayarlarınız kalır.", "The DPIShield in this folder (" + setup.version + ") is a different build from the one installed. Press Update; administrator permission is asked once. Your lists and settings stay.")
       : T("Kurulu sürüm " + setup.update + ", bu klasördeki " + setup.version + ". Güncelle'ye basın; yönetici izni bir kez sorulur. Listeleriniz ve ayarlarınız kalır.", "Installed: " + setup.update + ", in this folder: " + setup.version + ". Press Update; administrator permission is asked once. Your lists and settings stay.");
-    $("foldupdtitle").textContent = setup.repair ? T("AutoDPI'ın onarılması gerekiyor", "AutoDPI needs a repair") : setup.same ? T("Bu klasörde başka bir AutoDPI derlemesi var", "This folder has another build of AutoDPI") : T("Bu klasörde daha yeni bir AutoDPI var", "This folder has a newer AutoDPI");
+    $("foldupdtitle").textContent = setup.repair ? T("DPIShield'in onarılması gerekiyor", "DPIShield needs a repair") : setup.same ? T("Bu klasörde başka bir DPIShield derlemesi var", "This folder has another build of DPIShield") : T("Bu klasörde daha yeni bir DPIShield var", "This folder has a newer DPIShield");
     $("foldupdbtn").disabled = !!working || conflictBusy;
   }
   const name = Date.now() - conflictStopped < 8000 ? "" : live || conflictAtOpen;
   $("conflictcard").hidden = !name;
   if (!name) return;
   setText("conflicttitle", T(name + " çalışıyor", name + " is running"));
-  setText("conflicttext", T("AutoDPI onunla birlikte çalışamaz; ikisi aynı paketleri değiştirir. " + name + " kapanınca AutoDPI kendiliğinden devreye girer.",
-    "AutoDPI cannot work next to it: both change the same packets. Once " + name + " is closed AutoDPI takes over by itself."));
+  setText("conflicttext", T("DPIShield onunla birlikte çalışamaz; ikisi aynı paketleri değiştirir. " + name + " kapanınca DPIShield kendiliğinden devreye girer.",
+    "DPIShield cannot work next to it: both change the same packets. Once " + name + " is closed DPIShield takes over by itself."));
   $("conflictstop").textContent = T("Durdur", "Stop it");
   $("conflictstop").disabled = conflictBusy || !!working;
 }
@@ -348,7 +348,7 @@ $("conflictstop").onclick = async () => {
   try {
     conflictAtOpen = (await api("POST", "/api/conflict/stop")).name || "";
     if (!conflictAtOpen) conflictStopped = Date.now();
-    msg(conflictAtOpen ? T(conflictAtOpen + " hâlâ çalışıyor; penceresini elle kapatın.", conflictAtOpen + " is still running; close its window by hand.") : T("Durduruldu. AutoDPI birkaç saniye içinde devreye girer.", "Stopped. AutoDPI takes over within a few seconds."), !!conflictAtOpen);
+    msg(conflictAtOpen ? T(conflictAtOpen + " hâlâ çalışıyor; penceresini elle kapatın.", conflictAtOpen + " is still running; close its window by hand.") : T("Durduruldu. DPIShield birkaç saniye içinde devreye girer.", "Stopped. DPIShield takes over within a few seconds."), !!conflictAtOpen);
   } catch (e) { msg(e.message, true); clearTimeout(msgTimer); }
   conflictBusy = false;
   refresh();
@@ -401,7 +401,7 @@ $("updcheck").onclick = async () => {
     renderUpdate(u);
     if (u.error) updResult(T("Denetlenemedi: ", "The check failed: ") + u.error, true);
     else if (u.latest) updResult(T("Sürüm " + u.latest + " hazır.", "Version " + u.latest + " is out."));
-    else updResult(T("AutoDPI güncel.", "AutoDPI is up to date."));
+    else updResult(T("DPIShield güncel.", "DPIShield is up to date."));
   } catch (e) { updResult(e.message, true); }
   b.disabled = false;
 };
@@ -585,8 +585,8 @@ const SETUP = {
   trial: { busy: T("Deneme başlatılıyor… (yönetici izni penceresini onaylayın)", "Starting the trial… (approve the permission prompt)"), done: T("Deneme başladı: beş dakika sonra kendiliğinden kapanır.", "The trial is running: it stops by itself in five minutes.") },
   "trial-stop": { busy: T("Deneme durduruluyor…", "Stopping the trial…"), done: T("Deneme durduruldu; ağ ayarlarınız eski hâline döndü.", "The trial was stopped; your network settings are back to what they were.") },
   "trial-install": { busy: T("Deneme durduruluyor, ardından kuruluyor… (yönetici izni penceresini onaylayın)", "Stopping the trial, then installing… (approve the permission prompt)"), done: T("Kuruldu.", "Installed.") },
-  uninstall: { busy: T("Kaldırılıyor…", "Removing…"), done: T("AutoDPI kaldırıldı.", "AutoDPI was removed.") },
-  "uninstall-purge": { busy: T("Kaldırılıyor…", "Removing…"), done: T("AutoDPI ve bütün verileri kaldırıldı.", "AutoDPI and all its data were removed.") },
+  uninstall: { busy: T("Kaldırılıyor…", "Removing…"), done: T("DPIShield kaldırıldı.", "DPIShield was removed.") },
+  "uninstall-purge": { busy: T("Kaldırılıyor…", "Removing…"), done: T("DPIShield ve bütün verileri kaldırıldı.", "DPIShield and all its data were removed.") },
   brake: { busy: T("Ağ eski hâline getiriliyor…", "Putting the network back…"), done: T("Ağ ayarları eski hâline getirildi; servis durduruldu.", "The network settings were put back; the service was stopped.") },
   update: { busy: T("Güncelleniyor… (yönetici izni penceresini onaylayın; bir dakika sürebilir)", "Updating… (approve the permission prompt; this can take a minute)"), done: T("Güncellendi.", "Updated.") },
   report: { busy: T("Rapor hazırlanıyor… (bir dakika sürebilir)", "Collecting the report… (this can take a minute)"),
@@ -758,14 +758,14 @@ pop.onclick = async (e) => {
   const a = b.dataset.act;
   if (a === "report") { setupAct("report"); return; }
   if (a === "brake") {
-    if (await yes(T("AutoDPI durdurulur ve ağ ayarlarınız (DNS) eski hâline getirilir. İnternetiniz AutoDPI yüzünden çalışmıyorsa bunu kullanın.",
-      "AutoDPI is stopped and your network settings (DNS) are put back. Use this when your internet does not work because of AutoDPI."),
+    if (await yes(T("DPIShield durdurulur ve ağ ayarlarınız (DNS) eski hâline getirilir. İnternetiniz DPIShield yüzünden çalışmıyorsa bunu kullanın.",
+      "DPIShield is stopped and your network settings (DNS) are put back. Use this when your internet does not work because of DPIShield."),
       T("Acil freni uygula", "Apply the emergency brake"), true)) setupAct("brake");
     return;
   }
   if (a === "uninstall") {
-    const how = await ask(T("AutoDPI kaldırılsın mı? Servis durdurulur ve kaldırılır, ağ ayarlarınız eski hâline döner.\n\nÖğrenilen listeler, günlükler ve ayarlar sonraki bir kurulum için saklanabilir ya da silinebilir.",
-      "Remove AutoDPI? The service is stopped and removed, and your network settings go back to what they were.\n\nThe learned lists, the logs and the settings can be kept for a later install, or deleted."), [
+    const how = await ask(T("DPIShield kaldırılsın mı? Servis durdurulur ve kaldırılır, ağ ayarlarınız eski hâline döner.\n\nÖğrenilen listeler, günlükler ve ayarlar sonraki bir kurulum için saklanabilir ya da silinebilir.",
+      "Remove DPIShield? The service is stopped and removed, and your network settings go back to what they were.\n\nThe learned lists, the logs and the settings can be kept for a later install, or deleted."), [
       { label: T("Kaldır, listeler kalsın", "Remove, keep the lists"), value: "uninstall", primary: true },
       { label: T("Kaldır ve her şeyi sil", "Remove and delete everything"), value: "uninstall-purge", danger: true },
     ]);
@@ -785,8 +785,8 @@ pop.onclick = async (e) => {
   if (a === "hide") {
     // As on macOS: one question, and the box is what "close the icon only"
     // used to be (gone now, back at the next sign-in).
-    const v = await ask(T("Simge gizlenecek. AutoDPI arka planda çalışmaya devam eder.\n\nSimgeyi geri getirmek için Başlat menüsünden AutoDPI'ı açın.",
-      "The icon goes away. AutoDPI keeps running in the background.\n\nOpen AutoDPI from the Start menu to bring the icon back."),
+    const v = await ask(T("Simge gizlenecek. DPIShield arka planda çalışmaya devam eder.\n\nSimgeyi geri getirmek için Başlat menüsünden DPIShield'i açın.",
+      "The icon goes away. DPIShield keeps running in the background.\n\nOpen DPIShield from the Start menu to bring the icon back."),
       [{ label: T("Simgeyi gizle", "Hide the icon"), value: "hide", primary: true }],
       T("Bir sonraki oturum açılışında geri gelsin", "Bring it back at the next sign-in"));
     if (v) trayAct($("askcheckbox").checked ? "quit" : "hide");
@@ -810,7 +810,7 @@ pop.onclick = async (e) => {
   $("installhint").hidden = canStart;
   // No button to install with (a plain `autodpi ui` page): say where the
   // button is, not what to type.
-  $("installtext").textContent = WIN ? T("Kurmak için indirdiğiniz klasördeki \"AutoDPI Setup\" programını açın (klasörün tamamı çıkarılmış olmalı).", "To install, open \"AutoDPI Setup\" in the folder you downloaded (the whole folder must be extracted).") : T("Kurmak için AutoDPI uygulamasını açıp Kur'a basın.", "To install, open the AutoDPI app and press Install.");
+  $("installtext").textContent = WIN ? T("Kurmak için indirdiğiniz klasördeki \"DPIShield Setup\" programını açın (klasörün tamamı çıkarılmış olmalı).", "To install, open \"DPIShield Setup\" in the folder you downloaded (the whole folder must be extracted).") : T("Kurmak için DPIShield uygulamasını açıp Kur'a basın.", "To install, open the DPIShield app and press Install.");
   nameShutdown();
   refresh();
   let polling = false; // a slow service is not asked again before it has answered

@@ -29,7 +29,7 @@ func healthLineOf(d *Daemon) string {
 	return d.healthLine(i18n.T)
 }
 
-// While the capture is up and nothing opens, "active" alone reads as AutoDPI
+// While the capture is up and nothing opens, "active" alone reads as DPIShield
 // having broken the internet (2026-11-28: a phone's line gave no answer for
 // two and a half minutes, the apps showed "Active" throughout). Status says
 // which side does not answer: the connection, when the requests that go

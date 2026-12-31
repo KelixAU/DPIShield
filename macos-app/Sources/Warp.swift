@@ -1,7 +1,7 @@
 import AppKit
 import CoreServices
 
-/// Cloudflare WARP's own app. While AutoDPI runs WARP as its last engine, the
+/// Cloudflare WARP's own app. While DPIShield runs WARP as its last engine, the
 /// service starts it when a site needs it, and nothing is to keep it running.
 enum WarpApp {
     static let bundleID = "com.cloudflare.1dot1dot1dot1.macos"

@@ -1,10 +1,10 @@
-// Package version holds the release number every AutoDPI binary carries: the
+// Package version holds the release number every DPIShield binary carries: the
 // daemon reports it, the tray and the updater compare against it.
 package version
 
 import "runtime/debug"
 
-const Version = "1.0.1-ech.2"
+const Version = "1.0.0"
 
 // Build tells one build of a version from another: the commit it was made
 // from, and "-dirty" when the tree had changes that are in no commit. The

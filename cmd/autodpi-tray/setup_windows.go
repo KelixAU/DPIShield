@@ -34,7 +34,7 @@ import (
 // Setup from this window. Installing, updating, removing, the five-minute
 // trial, the support report, the emergency brake and stopping GoodbyeDPI or
 // zapret were the keys of a console menu, now gone; here they are buttons of
-// the window that opens when "AutoDPI Setup.exe" is double-clicked in the
+// the window that opens when "DPIShield Setup.exe" is double-clicked in the
 // folder it was unpacked into, and of the tray window after that. Each runs autodpi.exe (the program next to this
 // one) as administrator, through the Windows permission prompt.
 
@@ -43,7 +43,7 @@ import (
 func (a *app) cli() (string, error) {
 	if a.self != "" {
 		p := filepath.Join(filepath.Dir(a.self), "autodpi.exe")
-		// Not this program itself: Windows does not tell "AutoDPI.exe" from
+		// Not this program itself: Windows does not tell "DPIShield.exe" from
 		// "autodpi.exe", and a copy of the tray app under that name found
 		// itself here, ran itself elevated and reported "installed".
 		if fi, err := os.Stat(p); err == nil && !(a.selfFile != nil && os.SameFile(fi, a.selfFile)) {
@@ -55,8 +55,8 @@ func (a *app) cli() (string, error) {
 	if p := paths.Default().Installed; p != "" && sysx.TrustedProgram(p) == nil {
 		return p, nil
 	}
-	return "", errors.New(i18n.T("program dosyaları eksik: \"AutoDPI Setup\"ı, indirdiğiniz klasörün içinden açın (klasörün tamamı çıkarılmış olmalı)",
-		"program files are missing: open \"AutoDPI Setup\" from inside the folder you downloaded (the whole folder must be extracted)"))
+	return "", errors.New(i18n.T("program dosyaları eksik: \"DPIShield Setup\"ı, indirdiğiniz klasörün içinden açın (klasörün tamamı çıkarılmış olmalı)",
+		"program files are missing: open \"DPIShield Setup\" from inside the folder you downloaded (the whole folder must be extracted)"))
 }
 
 // inFolder reports whether this is a copy run from an unpacked folder, as
@@ -69,7 +69,7 @@ func (a *app) inFolder() bool {
 }
 
 // folderUpdate is what a copy opened from an unpacked folder knows about the
-// AutoDPI already installed, when it can update it.
+// DPIShield already installed, when it can update it.
 type folderUpdate struct {
 	have   string // the installed version
 	same   bool   // the same version, another build
@@ -77,8 +77,8 @@ type folderUpdate struct {
 }
 
 // updateFrom tells whether this copy, opened from an unpacked folder, should
-// offer to update the installed AutoDPI: it is a newer version, or the same
-// version built differently. Never an older one. Before, opening "AutoDPI
+// offer to update the installed DPIShield: it is a newer version, or the same
+// version built differently. Never an older one. Before, opening "DPIShield
 // Setup" from a newer download only brought up the installed copy's window,
 // and a version downloaded by hand went in only after removing the old one
 // (the command-line menu's "install / update" did it).
@@ -261,8 +261,8 @@ func (a *app) install() error {
 		// old program against the new service without a word.
 		tray := service.TrayPath(paths.Default())
 		if !sameFile(filepath.Join(filepath.Dir(a.self), "autodpi-tray.exe"), tray) {
-			return errors.New(i18n.T("servis kuruldu, ama simge programı yerine konamadı (açık bir AutoDPI penceresi tutuyor olabilir). Pencereleri kapatıp yeniden deneyin.",
-				"the service was installed, but the icon's program could not be put in place (an open AutoDPI window may hold it). Close the windows and try again."))
+			return errors.New(i18n.T("servis kuruldu, ama simge programı yerine konamadı (açık bir DPIShield penceresi tutuyor olabilir). Pencereleri kapatıp yeniden deneyin.",
+				"the service was installed, but the icon's program could not be put in place (an open DPIShield window may hold it). Close the windows and try again."))
 		}
 		go func() { time.Sleep(1200 * time.Millisecond); a.handOver(tray) }()
 	} else {
@@ -365,9 +365,9 @@ func (a *app) uninstall(purge bool) error {
 	return nil
 }
 
-// removal removes AutoDPI through the permission prompt: with the program at
+// removal removes DPIShield through the permission prompt: with the program at
 // exe, or, when there is none (an antivirus took it), with the installed tray
-// app, which carries the same code. Whoever wants AutoDPI gone is not sent to
+// app, which carries the same code. Whoever wants DPIShield gone is not sent to
 // look for the folder it came from.
 //
 // The tray app also steps in when the program is there and Windows will not
@@ -439,9 +439,9 @@ func runRemove(out string, purge bool) int {
 	return 0
 }
 
-// removeOwn runs as this program ends. When AutoDPI was removed from the
+// removeOwn runs as this program ends. When DPIShield was removed from the
 // window of an unpacked folder, that window was still using its browser data
-// in the user's profile: it goes now. Not when AutoDPI was installed again
+// in the user's profile: it goes now. Not when DPIShield was installed again
 // in the meantime.
 func (a *app) removeOwn() {
 	if a.removed.Load() && service.Describe() == "" {
@@ -457,7 +457,7 @@ func (a *app) trial() error {
 		return err
 	}
 	if service.Describe() != "" {
-		return errors.New(i18n.T("AutoDPI zaten kurulu; deneme, kurmadan önce içindir", "AutoDPI is installed already; the trial is for before installing"))
+		return errors.New(i18n.T("DPIShield zaten kurulu; deneme, kurmadan önce içindir", "DPIShield is installed already; the trial is for before installing"))
 	}
 	log := filepath.Join(filepath.Dir(exe), "deneme.log")
 	_, err = ui.RunElevated(exe, commandLine("daemon", "--for", "5m", "--log-file", log), false)
@@ -586,36 +586,36 @@ func runUninstall() int {
 	if sysx.TrustedProgram(exe) != nil {
 		exe = "" // the installed tray app removes the rest (removal)
 		if _, err := os.Stat(service.TrayPath(p)); err != nil {
-			_, _ = tell("AutoDPI", i18n.T("AutoDPI bu bilgisayarda kurulu görünmüyor.", "AutoDPI does not seem to be installed on this computer."))
+			_, _ = tell("DPIShield", i18n.T("DPIShield bu bilgisayarda kurulu görünmüyor.", "DPIShield does not seem to be installed on this computer."))
 			return 1
 		}
 	}
-	if !askNo("AutoDPI", i18n.T("AutoDPI kaldırılsın mı?\n\nServis durdurulur ve kaldırılır, ağ ayarlarınız eski hâline döner.",
-		"Remove AutoDPI?\n\nThe service is stopped and removed, and your network settings go back to what they were.")) {
+	if !askNo("DPIShield", i18n.T("DPIShield kaldırılsın mı?\n\nServis durdurulur ve kaldırılır, ağ ayarlarınız eski hâline döner.",
+		"Remove DPIShield?\n\nThe service is stopped and removed, and your network settings go back to what they were.")) {
 		return 1
 	}
-	purge := askNo("AutoDPI", i18n.T("Öğrenilen listeler, günlükler ve ayarlar da silinsin mi?\n\nEvet: AutoDPI'ın bu bilgisayarda tuttuğu her şey silinir.\nHayır: sonraki bir kurulum için saklanır.",
-		"Delete the learned lists, the logs and the settings too?\n\nYes: everything AutoDPI keeps on this computer is deleted.\nNo: they are kept for a later install."))
+	purge := askNo("DPIShield", i18n.T("Öğrenilen listeler, günlükler ve ayarlar da silinsin mi?\n\nEvet: DPIShield'in bu bilgisayarda tuttuğu her şey silinir.\nHayır: sonraki bir kurulum için saklanır.",
+		"Delete the learned lists, the logs and the settings too?\n\nYes: everything DPIShield keeps on this computer is deleted.\nNo: they are kept for a later install."))
 	if err := removal(exe, purge); errors.As(err, new(denied)) {
-		_, _ = tell("AutoDPI", i18n.T("Yönetici izni verilmedi; AutoDPI kaldırılmadı.", "Administrator permission was not given; AutoDPI was not removed."))
+		_, _ = tell("DPIShield", i18n.T("Yönetici izni verilmedi; DPIShield kaldırılmadı.", "Administrator permission was not given; DPIShield was not removed."))
 		return 1
 	} else if err != nil {
-		_, _ = tell("AutoDPI", i18n.T("AutoDPI kaldırılamadı: ", "AutoDPI was not removed: ")+err.Error())
+		_, _ = tell("DPIShield", i18n.T("DPIShield kaldırılamadı: ", "DPIShield was not removed: ")+err.Error())
 		return 1
 	}
 	// A tester never saw this box although the copy went on to delete
 	// itself: it closed, or never opened, before anyone could read it. Such
 	// a box is shown once more; the log, which the removal keeps, says what
 	// became of it.
-	msg := i18n.T("AutoDPI kaldırıldı. Ağ ayarlarınız eski hâline döndü.", "AutoDPI was removed. Your network settings are back to what they were.")
+	msg := i18n.T("DPIShield kaldırıldı. Ağ ayarlarınız eski hâline döndü.", "DPIShield was removed. Your network settings are back to what they were.")
 	if purge {
-		msg = i18n.T("AutoDPI ve bütün verileri kaldırıldı. Ağ ayarlarınız eski hâline döndü.", "AutoDPI and all its data were removed. Your network settings are back to what they were.")
+		msg = i18n.T("DPIShield ve bütün verileri kaldırıldı. Ağ ayarlarınız eski hâline döndü.", "DPIShield and all its data were removed. Your network settings are back to what they were.")
 	}
 	shown := time.Now()
-	r, err := tell("AutoDPI", msg)
+	r, err := tell("DPIShield", msg)
 	if r == 0 || time.Since(shown) < 500*time.Millisecond {
 		shown = time.Now()
-		r, err = tell("AutoDPI", msg)
+		r, err = tell("DPIShield", msg)
 	}
 	if f, ferr := os.OpenFile(paths.Default().Log, os.O_WRONLY|os.O_APPEND, 0); ferr == nil {
 		fmt.Fprintf(f, "time=%s level=INFO msg=uninstalled message=%d after=%s err=%q\n",

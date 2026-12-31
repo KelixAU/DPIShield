@@ -22,9 +22,9 @@ func TestRemoveUserTracesOnMacOS(t *testing.T) {
 		return nil
 	}
 	ours := []string{
-		"Library/Caches/AutoDPI/bin/sing-box", "Library/Caches/com.autodpi.menubar/Cache.db",
-		"Library/HTTPStorages/com.autodpi.menubar/httpstorages.sqlite", "Library/HTTPStorages/com.autodpi.menubar.binarycookies",
-		"Library/Preferences/com.autodpi.menubar.plist", "Library/Saved Application State/com.autodpi.menubar.savedState/f",
+		"Library/Caches/DPIShield/bin/sing-box", "Library/Caches/com.kelixau.dpishield.menubar/Cache.db",
+		"Library/HTTPStorages/com.kelixau.dpishield.menubar/httpstorages.sqlite", "Library/HTTPStorages/com.kelixau.dpishield.menubar.binarycookies",
+		"Library/Preferences/com.kelixau.dpishield.menubar.plist", "Library/Saved Application State/com.kelixau.dpishield.menubar.savedState/f",
 	}
 	theirs := []string{"Library/Caches/com.example/f", "Library/Preferences/com.example.plist", "Desktop/autodpi-rapor.zip"}
 	put(t, root, "log/trial.log")
@@ -50,12 +50,12 @@ func TestRemoveUserTracesOnMacOS(t *testing.T) {
 	want(t, root, false, "folders/ab/cd/T/config.json.broken-20261210-100000")
 	for _, u := range []string{"a", "b c"} {
 		want(t, filepath.Join(usersDir, u), false, ours...)
-		want(t, filepath.Join(usersDir, u), false, "Library/Caches/AutoDPI", "Library/Caches/com.autodpi.menubar")
+		want(t, filepath.Join(usersDir, u), false, "Library/Caches/DPIShield", "Library/Caches/com.kelixau.dpishield.menubar")
 		want(t, filepath.Join(usersDir, u), true, theirs...)
 	}
 	want(t, root, false, "log/trial.log")
 	want(t, usersDir, true, "Shared/f")
-	if len(calls) != 2 || !strings.HasSuffix(calls[0], "/usr/bin/defaults delete com.autodpi.menubar") {
+	if len(calls) != 2 || !strings.HasSuffix(calls[0], "/usr/bin/defaults delete com.kelixau.dpishield.menubar") {
 		t.Errorf("preferences were not dropped through defaults once per user: %q", calls)
 	}
 }

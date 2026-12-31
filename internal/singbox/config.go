@@ -55,7 +55,7 @@ type Options struct {
 	DirectDomains []string // sites, with every name under them, that go out untouched (config direct_domains)
 	SpoofSNI      string   // decoy server name for TLSSpoof engines, default www.google.com
 	SpoofMethod   string   // how the server discards the decoy, default wrong-ack
-	// ECH is the port of AutoDPI's own ECH engine, 0 when it is off. Safari's
+	// ECH is the port of DPIShield's own ECH engine, 0 when it is off. Safari's
 	// TLS to whatever the list did not claim goes through it; the engine
 	// encrypts the name where the site publishes a key and passes the
 	// connection through where it does not. ECHProcs names the processes it

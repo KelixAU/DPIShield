@@ -12,7 +12,7 @@ enum L10n {
     /// changed in the settings and the app starts again in the new one.
     static func detect() -> Bool {
         if let v = norm(ProcessInfo.processInfo.environment["AUTODPI_LANG"]) { return v == "tr" }
-        var cfg = "/Library/Application Support/AutoDPI/config.json"
+        var cfg = "/Library/Application Support/DPIShield/config.json"
         if let home = ProcessInfo.processInfo.environment["AUTODPI_HOME"], !home.isEmpty {
             cfg = home + "/config.json"
         }

@@ -14,7 +14,7 @@ func TestEnsureTrustedDirMakesTheFolderAboveToo(t *testing.T) {
 	if !IsRoot() {
 		t.Skip("needs an elevated run")
 	}
-	top := filepath.Join(t.TempDir(), "AutoDPI")
+	top := filepath.Join(t.TempDir(), "DPIShield")
 	if err := EnsureTrustedDir(filepath.Join(top, "bin")); err != nil {
 		t.Fatal(err)
 	}

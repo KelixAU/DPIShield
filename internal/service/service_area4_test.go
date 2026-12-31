@@ -41,13 +41,13 @@ func TestArea4_Constants(t *testing.T) {
 	if !strings.Contains(InstallHint(), "Kur'a") || Kind() == "" {
 		t.Error("hint/kind empty")
 	}
-	if LogPath(paths.Set{}) != "/var/log/autodpi.log" {
+	if LogPath(paths.Set{}) != "/var/log/dpishield.log" {
 		t.Errorf("log path %q", LogPath(paths.Set{}))
 	}
 }
 
 func TestJobStateIsTheTopLevelOne(t *testing.T) {
-	out := "system/com.autodpi.daemon = {\n\tactive count = 1\n\tstate = running\n\n\tresource coalition = {\n\t\tID = 1\n\t\tstate = active\n\t}\n\tjetsam coalition = {\n\t\tstate = active\n\t}\n}"
+	out := "system/com.kelixau.dpishield.daemon = {\n\tactive count = 1\n\tstate = running\n\n\tresource coalition = {\n\t\tID = 1\n\t\tstate = active\n\t}\n\tjetsam coalition = {\n\t\tstate = active\n\t}\n}"
 	if got := jobState(out); got != "running" {
 		t.Errorf("jobState = %q", got)
 	}

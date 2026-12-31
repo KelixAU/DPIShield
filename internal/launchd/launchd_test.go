@@ -8,14 +8,14 @@ import (
 )
 
 func TestRender(t *testing.T) {
-	b, err := Render("/Library/Application Support/AutoDPI/autodpi")
+	b, err := Render("/Library/Application Support/DPIShield/autodpi")
 	if err != nil {
 		t.Fatal(err)
 	}
 	s := string(b)
 	for _, want := range []string{
-		"<string>com.autodpi.daemon</string>",
-		"<string>/Library/Application Support/AutoDPI/autodpi</string>",
+		"<string>com.kelixau.dpishield.daemon</string>",
+		"<string>/Library/Application Support/DPIShield/autodpi</string>",
 		"<string>daemon</string>",
 		"<key>KeepAlive</key>\n\t<dict>\n\t\t<key>SuccessfulExit</key>\n\t\t<false/>",
 		"<key>RunAtLoad</key>",

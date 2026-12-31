@@ -1,4 +1,4 @@
-// Command sing-box is AutoDPI's build of sing-box: the engine as a library,
+// Command sing-box is DPIShield's build of sing-box: the engine as a library,
 // with the changes in patches/ (see scripts/build-singbox.sh) and only what
 // the daemon's configuration uses registered (see internal/singbox): the tun,
 // mixed, socks and direct inbounds, the direct and socks outbounds, no
@@ -114,7 +114,7 @@ func printVersion() {
 			}
 		}
 	}
-	out += "Build: AutoDPI (tun, mixed, socks, direct)\n"
+	out += "Build: DPIShield (tun, mixed, socks, direct)\n"
 	if patches != "" {
 		out += "Patches: " + patches + "\n"
 	}
@@ -187,7 +187,7 @@ func run(path string, disableColor bool) error {
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
 	// The stock command reloads its configuration on SIGHUP. Nothing in
-	// AutoDPI sends it, but unhandled it would kill the process with the
+	// DPIShield sends it, but unhandled it would kill the process with the
 	// capture still set up.
 	signal.Ignore(syscall.SIGHUP)
 	defer signal.Stop(signals)

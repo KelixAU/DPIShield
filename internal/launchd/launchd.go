@@ -73,8 +73,8 @@ var plistTmpl = template.Must(template.New("plist").Funcs(template.FuncMap{"xml"
 
 // DaemonLog is where the daemon writes its own rotating log.
 const (
-	DaemonLog = "/var/log/autodpi.log"
-	CrashLog  = "/var/log/autodpi.crash.log"
+	DaemonLog = "/var/log/dpishield.log"
+	CrashLog  = "/var/log/dpishield.crash.log"
 )
 
 // ErrNotRoot is Install's and Uninstall's answer without root.
@@ -241,7 +241,7 @@ func removeInstalled(p paths.Set, purge bool) error {
 	// The daemon restores the resolver when it stops; this covers one that
 	// died holding it.
 	_ = (&sysdns.Manager{File: p.DNSSaved}).Release()
-	// A WARP client AutoDPI put in proxy mode goes back to its own mode.
+	// A WARP client DPIShield put in proxy mode goes back to its own mode.
 	warp.Forget(p.Config, i18n.T)
 	_ = os.Remove(paths.Plist)
 	if dst, err := os.Readlink(paths.Link); err == nil && dst == p.Installed {

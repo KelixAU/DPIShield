@@ -48,15 +48,15 @@ enum MenuBarIcon {
             return true
         }
         img.isTemplate = true
-        img.accessibilityDescription = "AutoDPI: \(state.title)"
+        img.accessibilityDescription = "DPIShield: \(state.title)"
         return img
     }
 
     private static func renderColored(_ state: AppState) -> NSImage {
         let color = NSColor(state.color)
-        var symbol = NSImage(systemSymbolName: state.symbol, accessibilityDescription: "AutoDPI: \(state.title)")
+        var symbol = NSImage(systemSymbolName: state.symbol, accessibilityDescription: "DPIShield: \(state.title)")
         if symbol == nil {
-            symbol = NSImage(systemSymbolName: "shield.fill", accessibilityDescription: "AutoDPI")
+            symbol = NSImage(systemSymbolName: "shield.fill", accessibilityDescription: "DPIShield")
         }
         // Symbols with a knocked-out glyph take [glyph, body]; the single-layer ones
         // (half shield, wifi.slash) must be one color throughout.
@@ -73,7 +73,7 @@ enum MenuBarIcon {
             return true
         }
         img.isTemplate = false
-        img.accessibilityDescription = "AutoDPI: \(state.title)"
+        img.accessibilityDescription = "DPIShield: \(state.title)"
         return img
     }
 }

@@ -31,7 +31,7 @@ func lint(t *testing.T, plist []byte) error {
 func TestArea4_RenderIsAValidPlistForTheRealPaths(t *testing.T) {
 	for _, bin := range []string{
 		paths.Default().Installed,
-		"/Library/Application Support/AutoDPI/autodpi",
+		"/Library/Application Support/DPIShield/autodpi",
 		"/tmp/with space/it's/autodpi",
 		"/tmp/ünïcode/autodpi",
 	} {

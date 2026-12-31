@@ -15,13 +15,13 @@ import (
 )
 
 // appID is the menu bar app's bundle identifier.
-const appID = "com.autodpi.menubar"
+const appID = "com.kelixau.dpishield.menubar"
 
 // usersDir holds the home folders; a variable so that tests use their own.
 var usersDir = "/Users"
 
 // trialLogs are written by the app's "Try for 5 Minutes" (AppStore.trialLog).
-var trialLogs = []string{"/var/log/autodpi-deneme.log", "/var/log/autodpi-deneme.log.1"}
+var trialLogs = []string{"/var/log/dpishield-deneme.log", "/var/log/dpishield-deneme.log.1"}
 
 // tempDirs matches the users' own folders for temporary files (their T).
 // The level above belongs to root, so nobody can put a link in its place.
@@ -30,11 +30,11 @@ var tempDirs = "/var/folders/*/*"
 // cacheTraces are what a removal that keeps the lists deletes as well: it
 // holds no choice of the user's.
 var cacheTraces = []trace{
-	{path: "Library/Caches/AutoDPI"}, // the helpers doctor and lab unpack (embedded.UserDir)
+	{path: "Library/Caches/DPIShield"}, // the helpers doctor and lab unpack (embedded.UserDir)
 }
 
 var homeTraces = []trace{
-	{path: "Library/Caches/AutoDPI"},
+	{path: "Library/Caches/DPIShield"},
 	{path: "Library/Caches/" + appID},
 	{path: "Library/HTTPStorages/" + appID + "*"},
 	{path: "Library/WebKit/" + appID},

@@ -108,10 +108,10 @@ const (
 	msgToggle = wmApp + 1 // show, or hide if it is showing
 	msgHide   = wmApp + 2
 	// msgShow opens the window and never hides it: what a second start of
-	// the program asks for. As a toggle, opening AutoDPI twice in quick
+	// the program asks for. As a toggle, opening DPIShield twice in quick
 	// succession (a double double-click) left no window at all.
 	msgShow = wmApp + 3
-	// msgByHand: AutoDPI was opened by hand while this icon ran.
+	// msgByHand: DPIShield was opened by hand while this icon ran.
 	msgByHand = wmApp + 4
 )
 

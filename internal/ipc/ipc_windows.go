@@ -18,7 +18,7 @@ import (
 const socketSDDL = "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;FRFW;;;IU)"
 
 // secureSocket runs right after Listen. The socket lives in a directory of its
-// own (paths_windows.go: ...\AutoDPI\ctl) that only SYSTEM/Administrators
+// own (paths_windows.go: ...\DPIShield\ctl) that only SYSTEM/Administrators
 // control, gets a protected DACL of its own, and the DACL is read back. If
 // any of that fails the socket file is removed again, so nobody can connect
 // to a channel we could not restrict (fail closed).

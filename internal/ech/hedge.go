@@ -1,7 +1,7 @@
 package ech
 
 // The fallback: when the ECH path cannot get a connection moving, the same
-// request, or the same first flight, goes through AutoDPI's own engines
+// request, or the same first flight, goes through DPIShield's own engines
 // instead. A site the ECH engine cannot open is then still opened, and the
 // daemon still learns which engine opens it.
 //
@@ -29,7 +29,7 @@ import (
 	"github.com/Shuushi0/AutoDPI/internal/socks"
 )
 
-// LadderEngine is one of AutoDPI's own engines, as the local SOCKS5 endpoint a
+// LadderEngine is one of DPIShield's own engines, as the local SOCKS5 endpoint a
 // connection can be sent through.
 type LadderEngine struct {
 	Name string
