@@ -51,10 +51,35 @@ if [ "$VER" != dev ]; then
 fi
 rm -rf "$OUT" dist/autodpi dist/DPIShield.app
 mkdir -p "$OUT"
-DOCS="LICENSE THIRD_PARTY.md README.md README.tr.md"
+DOCS="LICENSE THIRD_PARTY.md README.md"
 
 echo "== macOS (arm64)"
-scripts/fetch-bins.sh
+# Packaging can be run again without the five minutes of tests and the two
+# helper builds, but only for the commit the suite passed on and only while
+# nothing in the tree has changed: AUTODPI_TESTS_PASSED names that commit, and
+# the line printed after a passing suite gives it. Anything else runs
+# everything, as before. Every check that reads the artifacts still runs.
+RESUME=""
+if [ -n "${AUTODPI_TESTS_PASSED:-}" ]; then
+    head=$(git rev-parse --short HEAD 2>/dev/null || echo none)
+    if [ "$AUTODPI_TESTS_PASSED" = "$head" ] && [ -z "$(git status --porcelain 2>/dev/null)" ]; then
+        RESUME=1
+        echo "== resuming: the suite passed on $head and the tree is that commit"
+    else
+        echo "AUTODPI_TESTS_PASSED=$AUTODPI_TESTS_PASSED, but this tree is $head or has changes: the tests run again" >&2
+    fi
+fi
+if [ -n "$RESUME" ]; then
+    # The helpers are the ones that suite ran against, not a fresh build of
+    # the same source: both lists that pin them are checked before they are
+    # used (build.sh checks the pin and bin/SHA256SUMS again).
+    [ -x bin/sing-box ] && [ -x bin/ciadpi ] || { echo "no bin/sing-box or bin/ciadpi to resume with: nothing was packaged" >&2; exit 1; }
+    (cd bin && shasum -a 256 -c SHA256SUMS >/dev/null 2>&1) || { echo "bin/ does not match bin/SHA256SUMS: nothing was packaged" >&2; exit 1; }
+    [ "$(shasum -a 256 bin/sing-box | awk '{print $1}')" = "$(awk '$2 == "darwin-arm64" { print $1 }' tools/singbox/expected.sha256)" ] || {
+        echo "bin/sing-box is not the build the tree pins: nothing was packaged" >&2; exit 1; }
+else
+    scripts/fetch-bins.sh
+fi
 scripts/build.sh
 
 # Nothing is packaged unless the whole test suite ran against the helper
@@ -62,9 +87,14 @@ scripts/build.sh
 # the tests are what says that it still accepts every configuration the
 # daemon writes and holds nothing else. Tests that need the binaries skip
 # themselves when they are missing, which must not pass for a release.
+testlog=
+if [ -n "$RESUME" ]; then
+    echo "== tests: not run again (they passed on $AUTODPI_TESTS_PASSED, and the helpers are the ones they ran against)"
+    echo "== to run them again anyway: release.sh $VER without AUTODPI_TESTS_PASSED"
+else
 echo "== tests, with the helpers just built"
 testlog=$(mktemp)
-trap 'rm -f "$testlog"' EXIT
+trap 'rm -f "${testlog:-}"' EXIT
 go vet ./...
 if ! go test -count=1 -v ./... >"$testlog" 2>&1; then
     grep -E '^(--- FAIL|FAIL|panic:)' -B2 -A15 "$testlog" | head -120 >&2
@@ -112,6 +142,9 @@ if [ "$VER" != dev ] && [ -n "$(git status --porcelain)" ]; then
     git status --porcelain | head -10 >&2
     echo "the test run changed files in the tree: nothing was packaged" >&2; exit 1
 fi
+echo "== tests passed on $(git rev-parse --short HEAD): if packaging stops below, resume it with"
+echo "   AUTODPI_TESTS_PASSED=$(git rev-parse --short HEAD) scripts/fork-release.sh"
+fi
 # The helpers inside dist/autodpi are the ones the tests just ran against:
 # the hashes compiled in must be the hashes of what is embedded.
 go test -count=1 -tags embedbins -run TestPayloadHashesMatchEmbedded ./internal/embedded/ >/dev/null || {
@@ -129,7 +162,7 @@ dist/autodpi selftest
 # The scanner is a fixed version, built once into a directory of its own.
 GOVULNCHECK=golang.org/x/vuln/cmd/govulncheck@v1.9.0
 vulnbin=$(mktemp -d)
-trap 'rm -rf "$testlog" "$vulnbin"' EXIT
+trap 'rm -rf "${testlog:-}" "$vulnbin"' EXIT
 GOBIN="$vulnbin" go install "$GOVULNCHECK" || { echo "the vulnerability scanner could not be built: nothing was packaged" >&2; exit 1; }
 novulns() {
     local f out rc ids

@@ -29,7 +29,7 @@ git rev-parse -q --verify "refs/tags/v$VER" >/dev/null && die "tag v$VER already
 case "$VER" in *-*) die "version $VER has a suffix; this project numbers plain 1.0.0 style versions" ;; esac
 
 echo "== DPIShield $VER, macOS arm64"
-DPISHIELD_MACOS_ONLY=1 scripts/release.sh "$VER" || die "release.sh stopped: nothing was published"
+scripts/release.sh "$VER" || die "release.sh stopped: nothing was published"
 
 [ -f "$OUT/DPIShield-$VER.dmg" ] || die "no dmg in $OUT"
 [ -f "$OUT/dpishield-macos-arm64-$VER.zip" ] || die "no update archive in $OUT"
