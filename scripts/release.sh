@@ -74,7 +74,7 @@ if ! go test -count=1 -v ./... >"$testlog" 2>&1; then
     grep -E '^(--- FAIL|FAIL|panic:)' -B2 -A15 "$testlog" | head -120 >&2
     echo "tests failed: nothing was packaged" >&2; exit 1
 fi
-if grep -Eiq 'sing-box binary not available|no sing-box binary|helper binaries not available|not DPIShield.s own sing-box build|dist/autodpi not built' "$testlog"; then
+if grep -Eiq 'sing-box binary not available|no sing-box binary|helper binaries not available|not AutoDPI.s own sing-box build|dist/autodpi not built' "$testlog"; then
     grep -Ei -A1 'not available|no sing-box binary|own sing-box build|not built' "$testlog" | head -20 >&2
     echo "tests that need the helper binaries were skipped: nothing was packaged" >&2; exit 1
 fi
