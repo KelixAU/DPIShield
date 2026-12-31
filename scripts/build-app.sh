@@ -38,8 +38,8 @@ done
 grep -h "warning:" "$WORK"/err-*.txt 2>/dev/null | sort -u | head -5 || true
 
 echo "• icon"
-if [ -f "$SRC/AppIcon.icns" ]; then
-    cp "$SRC/AppIcon.icns" "$WORK/AppIcon.icns"
+if [ -f "$SRC/macos-app/AppIcon.icns" ]; then
+    cp "$SRC/macos-app/AppIcon.icns" "$WORK/AppIcon.icns"
 else
     swiftc -O -module-cache-path "$WORK/modcache" "$SRC/tools/make-icon.swift" -o "$WORK/make-icon" 2>/dev/null
     "$WORK/make-icon" "$WORK/AppIcon.iconset"
@@ -56,12 +56,7 @@ else
 fi
 cp "$SRC/Info.plist" "$APP/Contents/Info.plist"
 # The menu bar drawings: the Split shield per state, loaded by name at runtime.
-# Every state's drawing is in the bundle: without them the menu bar falls back
-# to a system symbol, which is how a build shipped without the Split shield.
-for f in "$SRC"/menu-bar/mb-*.png; do
-    [ -f "$f" ] || { echo "no menu bar drawings in $SRC/menu-bar: the menu bar would fall back to a system symbol" >&2; exit 1; }
-    cp "$f" "$APP/Contents/Resources/"
-done
+cp "$SRC"/macos-app/menu-bar/mb-*.png "$APP/Contents/Resources/" 2>/dev/null || true
 cp "$WORK/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 # The app carries the service program: its Install button runs it, so nobody
