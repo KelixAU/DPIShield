@@ -103,6 +103,82 @@ func TestTheLadderIsTriedWhenTheECHPathFails(t *testing.T) {
 	}
 }
 
+func TestASlowPostIsNotSentTwice(t *testing.T) {
+	s, events := hedgeServer(t, 40*time.Millisecond, "ciadpi")
+	// The ECH path is slow, not blocked. A POST with no body is still an
+	// action: it gets one attempt, and the engine is never asked.
+	ech := &fakeRT{delay: 200 * time.Millisecond, body: "ech"}
+	engine := &fakeRT{body: "opened"}
+	s.ladderRT = func(host, name string) http.RoundTripper { return engine }
+
+	ht := &hedgedTransport{s: s, host: "slow.example", tr: ech}
+	req := httptest.NewRequest(http.MethodPost, "https://example.test/", nil)
+	req.URL.Scheme = "https"
+	req.URL.Host = "example.test"
+	resp, err := ht.RoundTrip(req)
+	if err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	if resp.StatusCode != 200 {
+		t.Fatalf("status %d", resp.StatusCode)
+	}
+	if engine.count() != 0 {
+		t.Fatalf("the engine was tried %d times for a POST, want 0", engine.count())
+	}
+	if len(*events) != 0 {
+		t.Fatalf("reported %d events: a slow path is not a blocked site", len(*events))
+	}
+}
+
+func TestEveryActionMethodGetsOneAttempt(t *testing.T) {
+	for _, method := range []string{
+		http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete,
+	} {
+		s, _ := hedgeServer(t, 40*time.Millisecond, "ciadpi")
+		ech := &fakeRT{delay: 150 * time.Millisecond, body: "ech"}
+		engine := &fakeRT{body: "opened"}
+		s.ladderRT = func(host, name string) http.RoundTripper { return engine }
+
+		ht := &hedgedTransport{s: s, host: "slow.example", tr: ech}
+		req := httptest.NewRequest(method, "https://example.test/", nil)
+		req.URL.Scheme = "https"
+		req.URL.Host = "example.test"
+		if _, err := ht.RoundTrip(req); err != nil {
+			t.Fatalf("%s: err: %v", method, err)
+		}
+		if engine.count() != 0 {
+			t.Fatalf("%s: the engine was tried %d times, want 0", method, engine.count())
+		}
+	}
+}
+
+func TestAPostThatNeverLeftIsTriedOnTheLadder(t *testing.T) {
+	s, events := hedgeServer(t, time.Second, "ciadpi")
+	// The ECH attempt failed before writing the request, so the server never
+	// saw it and the engine may open it.
+	ech := &fakeRT{err: errors.New("dial tcp: connection refused")}
+	engine := &fakeRT{body: "opened"}
+	s.ladderRT = func(host, name string) http.RoundTripper { return engine }
+
+	ht := &hedgedTransport{s: s, host: "blocked.example", tr: ech}
+	req := httptest.NewRequest(http.MethodPost, "https://example.test/", nil)
+	req.URL.Scheme = "https"
+	req.URL.Host = "example.test"
+	resp, err := ht.RoundTrip(req)
+	if err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	if resp.StatusCode != 200 {
+		t.Fatalf("status %d", resp.StatusCode)
+	}
+	if engine.count() != 1 {
+		t.Fatalf("the engine was tried %d times, want 1", engine.count())
+	}
+	if len(*events) != 1 {
+		t.Fatalf("reported %d events, want 1", len(*events))
+	}
+}
+
 func TestTheLadderStartsOnTheHedgeAndNotBefore(t *testing.T) {
 	s, events := hedgeServer(t, 40*time.Millisecond, "ciadpi")
 	// The ECH path answers, but only after the hedge: the engine is tried

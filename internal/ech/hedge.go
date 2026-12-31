@@ -22,8 +22,10 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"net/http/httptrace"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/Shuushi0/AutoDPI/internal/socks"
@@ -289,6 +291,13 @@ func (h *hedgedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	start := time.Now()
 
 	echCtx, cancelECH := context.WithCancel(req.Context())
+	// Whether the ECH attempt got as far as writing the request. A request
+	// that was never written was never acted on, so trying it on an engine
+	// cannot do it twice.
+	var wrote atomic.Bool
+	echCtx = httptrace.WithClientTrace(echCtx, &httptrace.ClientTrace{
+		WroteRequest: func(httptrace.WroteRequestInfo) { wrote.Store(true) },
+	})
 	echWon := false
 	defer func() {
 		if !echWon {
@@ -311,20 +320,21 @@ func (h *hedgedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 			return r.resp, nil
 		}
 		cancelECH()
-		return h.throughEngine(req, start, r.err)
+		return h.throughEngine(req, start, r.err, wrote.Load())
 	case <-timer.C:
 	}
 
-	// Slow rather than failed: an engine starts alongside it.
-	if hasBody(req) && req.GetBody == nil {
-		// One body, one attempt: this request can only be sent the ECH way.
+	// Slow rather than failed: an engine starts alongside it, but only for a
+	// request that may be sent twice. Anything that changes something on the
+	// server is one attempt, however slow it is.
+	if !safeToRepeat(req) {
 		r := <-echCh
 		if r.err == nil {
 			echWon = true
 			return r.resp, nil
 		}
 		cancelECH()
-		return h.throughEngine(req, start, r.err)
+		return h.throughEngine(req, start, r.err, wrote.Load())
 	}
 
 	ladderCtx, cancelLadder := context.WithCancel(req.Context())
@@ -376,8 +386,10 @@ func (h *hedgedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 
 // throughEngine is the retry after the ECH attempt failed outright: no timer,
 // the ladder starts now.
-func (h *hedgedTransport) throughEngine(req *http.Request, start time.Time, echErr error) (*http.Response, error) {
-	if hasBody(req) && req.GetBody == nil {
+func (h *hedgedTransport) throughEngine(req *http.Request, start time.Time, echErr error, wrote bool) (*http.Response, error) {
+	// The ECH attempt failed. If it wrote the request, the server may have
+	// acted on it, so only a request that may be repeated goes on.
+	if wrote && !safeToRepeat(req) {
 		return nil, echErr
 	}
 	resp, engine, err := h.throughEngines(req.Context(), req)
@@ -417,6 +429,19 @@ func (h *hedgedTransport) throughEngines(ctx context.Context, req *http.Request)
 		lastErr = errors.New("ech: no engine to fall back to")
 	}
 	return nil, "", lastErr
+}
+
+// safeToRepeat reports whether a request may be sent a second time: racing a
+// slow path or falling back to an engine. Only a request that changes nothing
+// on the server qualifies. A POST, PUT, PATCH or DELETE is an action, and sent
+// twice it happens twice, whether or not it carries a body and whether or not
+// the body could be made again.
+func safeToRepeat(req *http.Request) bool {
+	switch req.Method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodTrace:
+		return !hasBody(req)
+	}
+	return false
 }
 
 // hasBody reports whether a request carries a body that has to be sent again:
