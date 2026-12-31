@@ -13,7 +13,10 @@
 *.exe
 # the icon tool run by hand (macos-app/tools/make-icon.swift)
 *.iconset/
+!macos-app/AppIcon.iconset/
+!macos-app/AppIcon.iconset/*.png
 *.icns
+!macos-app/AppIcon.icns
 # icon and version resources, made by scripts/build-windows.sh for each build
 rsrc_windows_*.syso
 # go test -c, profiles and coverage

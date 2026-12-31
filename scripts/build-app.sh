@@ -38,7 +38,11 @@ done
 grep -h "warning:" "$WORK"/err-*.txt 2>/dev/null | sort -u | head -5 || true
 
 echo "• icon"
-if [ -f "$SRC/AppIcon.icns" ]; then
+# The iconset is the source: it is rendered from the same drawing as the menu
+# bar, so the two cannot drift apart. macOS turns it into the .icns here.
+if [ -d "$SRC/AppIcon.iconset" ]; then
+    iconutil -c icns "$SRC/AppIcon.iconset" -o "$WORK/AppIcon.icns"
+elif [ -f "$SRC/AppIcon.icns" ]; then
     cp "$SRC/AppIcon.icns" "$WORK/AppIcon.icns"
 else
     swiftc -O -module-cache-path "$WORK/modcache" "$SRC/tools/make-icon.swift" -o "$WORK/make-icon" 2>/dev/null

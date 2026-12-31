@@ -19,7 +19,10 @@ const (
 	// the project. Separate from BTC above, which is the AutoDPI author's.
 	MineBTC = "bc1qmqpttj5elqpzp2gwnunx73yv5tgtkmsrm3yyay"
 	// BTC is a native SegWit address (bc1q…).
-	BTC = "bc1q6pz0swjw3s9usvad8e5lc8vaqvecjf5lqltmxl"
+	// BTC and USDT were the AutoDPI author's, shown in the donate panel until
+	// DPIShield had its own address. Empty keeps them out of the app, the CLI
+	// and the README.
+	BTC = ""
 	// USDT is a TRON address (T…), for USDT on TRON (TRC-20) only.
-	USDT = "TQMT9wZdSivLBZ9Yp1K45c95um2bqSCBDS"
+	USDT = ""
 )

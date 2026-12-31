@@ -10,21 +10,18 @@ enum Donate {
     /// the panel shows a link only when it is set.
     static let mine = ""
     /// DPIShield's own Bitcoin address, for the work on this side of the
-    /// project. Separate from `btc` above, which is the AutoDPI author's.
+    /// project.
     static let mineBTC = "bc1qmqpttj5elqpzp2gwnunx73yv5tgtkmsrm3yyay"
     static let sponsors = "https://github.com/sponsors/Shuushi0"
-    static let btc = "bc1q6pz0swjw3s9usvad8e5lc8vaqvecjf5lqltmxl"
-    static let usdt = "TQMT9wZdSivLBZ9Yp1K45c95um2bqSCBDS"
+    /// The AutoDPI author's addresses, kept for the sync test and left empty:
+    /// the panel shows DPIShield's own address only.
+    static let btc = ""
+    static let usdt = ""
 
     struct Coin: Identifiable {
         let name: String
         let address: String
         var id: String { name }
-    }
-
-    static var coins: [Coin] {
-        [Coin(name: loc("BTC · Bitcoin ağı", "BTC · Bitcoin network"), address: btc),
-         Coin(name: "USDT · TRON (TRC-20)", address: usdt)]
     }
 
     /// The address's QR code, black on white with a quiet zone, drawn by
@@ -113,13 +110,6 @@ struct CoffeePane: View {
                 }
             }
 
-            let coins = Donate.coins
-            VStack(spacing: 0) {
-                ForEach(Array(coins.enumerated()), id: \.element.id) { i, c in
-                    CoinRow(coin: c) { qrFor.wrappedValue = c }
-                    if i < coins.count - 1 { Divider().opacity(0.5) }
-                }
-            }
             Text(loc("Başka bir ağdan gönderilen para kaybolur.", "Coins sent over another network are lost."))
                 .font(.system(size: 10.5))
                 .foregroundStyle(.secondary)

@@ -68,7 +68,7 @@ The app updates itself from its own signed releases, so there is nothing to down
 DPIShield is free and stays free. If it saves you something and you want to put something back, there are two separate places to do it:
 
 - **This project.** Bitcoin only: `bc1qmqpttj5elqpzp2gwnunx73yv5tgtkmsrm3yyay`. Send it on the Bitcoin network. Anything sent on another network is lost, and there is no way to get it back.
-- **AutoDPI, which this is built on.** Its author's GitHub Sponsors page and his own wallets are in the app's donate panel, marked as his, and on [his project page](https://github.com/Shuushi0/AutoDPI).
+- **AutoDPI, which this is built on.** Its author's GitHub Sponsors page is in the app's donate panel, marked as his, and on [his project page](https://github.com/Shuushi0/AutoDPI).
 
 Neither is expected. A star on the repo helps just as much.
 

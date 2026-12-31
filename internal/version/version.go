@@ -4,7 +4,7 @@ package version
 
 import "runtime/debug"
 
-const Version = "1.1.0"
+const Version = "1.1.1"
 
 // Build tells one build of a version from another: the commit it was made
 // from, and "-dirty" when the tree had changes that are in no commit. The
