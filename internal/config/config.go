@@ -68,6 +68,10 @@ type Config struct {
 	// SpoofSNI is the decoy server name tlsspoof sends ahead of the real one; it
 	// must be a name the DPI lets through.
 	SpoofSNI string `json:"spoof_sni"`
+	// DoHHTTP3 sends the resolver's queries over QUIC first and over TCP when
+	// that fails. Off unless asked for: a network that blocks UDP would pay a
+	// handshake for the first lookup and then fall back for the rest.
+	DoHHTTP3 bool `json:"doh_http3"`
 	// DoHServers are the DNS-over-HTTPS resolvers, IP literals only (IPv4 or
 	// IPv6; sing-box has no resolver to look a resolver's name up with, and a
 	// name would be resolved by the very system DNS we capture). Used both by

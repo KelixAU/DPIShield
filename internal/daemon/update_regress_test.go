@@ -46,6 +46,7 @@ func TestABuildWhoseObserverIsBrokenIsNeverTakenBack(t *testing.T) {
 // work lock (or the timer's download / the confirmation's look). The answer
 // was already "installing"; nothing installs and the banner shows "busy".
 func TestInstallNowWhileACheckRuns(t *testing.T) {
+	needSelfUpdate(t)
 	d := installRig(t)
 	stagedBinary(t, d, goodBinary)
 	d.upd.work.Lock() // a check is running (up to 30 s on a slow network)
@@ -150,6 +151,7 @@ func TestAPendingUpdateFromAClockThatWasAhead(t *testing.T) {
 // signature is one try, not two: the version is given up after MaxTries
 // presses, and the archive is not fetched twice for each.
 func TestOneInstallPressIsOneDownload(t *testing.T) {
+	needSelfUpdate(t)
 	d := installRig(t)
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
 	old := update.PublicKey
@@ -188,6 +190,7 @@ func TestOneInstallPressIsOneDownload(t *testing.T) {
 // release withdrawn (deleted, or made a draft again): there is nothing to
 // install, and the settings line must not say that an install failed.
 func TestAnInstallPressForAWithdrawnReleaseEndsQuietly(t *testing.T) {
+	needSelfUpdate(t)
 	d := installRig(t)
 	d.upd.mu.Lock()
 	d.upd.staged = nil

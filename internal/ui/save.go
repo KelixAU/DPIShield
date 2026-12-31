@@ -68,6 +68,7 @@ func MergeConfig(path string, in Settings) ([]byte, error) {
 	set("spoof_sni", in.SpoofSNI)
 	set("dns_takeover", in.DNSTakeover)
 	set("block_quic", in.BlockQUIC)
+	set("doh_http3", in.DoHHTTP3)
 	set("ech", in.ECH)
 	if in.ECHResolver = strings.TrimSpace(in.ECHResolver); in.ECHResolver == "" {
 		delete(raw, "ech_resolver") // the public freedns resolver, as in a fresh file

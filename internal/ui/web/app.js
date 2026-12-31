@@ -849,6 +849,7 @@ function cfgBody() {
     spoof_sni: $("spoof_sni").value,
     dns_takeover: $("dns_takeover").checked,
     block_quic: $("block_quic").checked,
+    doh_http3: $("doh_http3").checked,
     ech_resolver: $("ech_resolver").value.trim(),
     escalate_on_silence: $("escalate_on_silence").checked,
     local_domains: $("local_domains").value.split(/[\s,]+/).map((d) => asciiName(d.trim().replace(/^\./, "").toLowerCase())).filter(Boolean),
@@ -930,6 +931,7 @@ async function loadConfig() {
     $("hedge_ms").value = s.hedge_ms;
     $("dns_takeover").checked = s.dns_takeover;
     $("block_quic").checked = s.block_quic;
+    $("doh_http3").checked = !!s.doh_http3;
     $("ech").checked = !!s.ech;
     $("ech_resolver").value = s.ech_resolver || "";
     $("ech_resolver").closest(".field").hidden = !s.ech;

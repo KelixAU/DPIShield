@@ -48,8 +48,13 @@ import (
 
 // Options configures the engine.
 type Options struct {
-	Dir    string   // where the CA lives, usually <support>/ech
-	DoH    []string // DoH resolvers, in order; the first that answers wins
+	Dir string   // where the CA lives, usually <support>/ech
+	DoH []string // DoH resolvers, in order; the first that answers wins
+	// Query asks those resolvers for one DNS message and returns the answer,
+	// trying each in turn. The daemon gives it the same client the capture's
+	// own lookups use, so the ECH lookups take the same transport as the rest
+	// and HTTP/3 covers them too. Nil builds a client here, over Dial.
+	Query  func(ctx context.Context, msg []byte, wait time.Duration) ([]byte, error)
 	Log    *slog.Logger
 	Listen string // 127.0.0.1:port; empty picks a free port
 	// Dial opens the engine's own outgoing connections. It has to be one
@@ -949,6 +954,17 @@ const (
 )
 
 func (s *Server) lookupECH(host string, deadline time.Time) ([]byte, error) {
+	if s.opts.Query != nil {
+		msg := httpsQuery(host)
+		if msg == nil {
+			return nil, errors.New("ech: bad name")
+		}
+		raw, err := s.opts.Query(context.Background(), msg, dohAttempt)
+		if err != nil {
+			return nil, err
+		}
+		return parseECH(raw)
+	}
 	var firstErr error
 	for _, url := range s.opts.DoH {
 		if url == "" {
@@ -979,14 +995,12 @@ func (s *Server) lookupECH(host string, deadline time.Time) ([]byte, error) {
 	return nil, firstErr
 }
 
-// dohQuery asks a DoH resolver for the host's HTTPS record.
-func (s *Server) dohQuery(url, name string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), dohAttempt)
-	defer cancel()
+// httpsQuery is one question for a name's HTTPS record, packed for the wire.
+func httpsQuery(name string) []byte {
 	var q []byte
 	for _, label := range strings.Split(strings.TrimSuffix(name, "."), ".") {
 		if len(label) == 0 || len(label) > 63 {
-			return nil, errors.New("ech: bad name")
+			return nil
 		}
 		q = append(q, byte(len(label)))
 		q = append(q, label...)
@@ -995,8 +1009,17 @@ func (s *Server) dohQuery(url, name string) ([]byte, error) {
 	h := make([]byte, 12)
 	binary.BigEndian.PutUint16(h[2:], 0x0100)
 	binary.BigEndian.PutUint16(h[4:], 1)
-	msg := append(append(h, q...), 0, 65, 0, 1) // type HTTPS (65), class IN
+	return append(append(h, q...), 0, 65, 0, 1) // type HTTPS (65), class IN
+}
 
+// dohQuery asks a DoH resolver for the host's HTTPS record.
+func (s *Server) dohQuery(url, name string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), dohAttempt)
+	defer cancel()
+	msg := httpsQuery(name)
+	if msg == nil {
+		return nil, errors.New("ech: bad name")
+	}
 	req, err := http.NewRequestWithContext(ctx, "POST", url, strings.NewReader(string(msg)))
 	if err != nil {
 		return nil, err

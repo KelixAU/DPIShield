@@ -51,9 +51,9 @@ func TestStatesAndEventsInTurkish(t *testing.T) {
 		"install failed: no space left on device":         "kurulamadı: no space left on device",
 		"download failed: unexpected EOF":                 "indirilemedi: bağlantı yarıda koptu; yeniden deneyin",
 		"download failed: read tcp 192.0.2.7:51000->192.0.2.9:443: read: connection reset by peer": "indirilemedi: bağlantı yarıda koptu; yeniden deneyin",
-		"write /Library/Application Support/DPIShield/update/a.zip: no space left on device":         "disk dolu",
-		`write C:\ProgramData\DPIShield\update\a.zip: There is not enough space on the disk.`:        "disk dolu",
-		"dpishield-macos-arm64-1.0.1.zip: no answer for 1m0s":                                        "dpishield-macos-arm64-1.0.1.zip: 1m0s boyunca yanıt gelmedi",
+		"write /Library/Application Support/DPIShield/update/a.zip: no space left on device":       "disk dolu",
+		`write C:\ProgramData\DPIShield\update\a.zip: There is not enough space on the disk.`:      "disk dolu",
+		"dpishield-macos-arm64-1.0.1.zip: no answer for 1m0s":                                      "dpishield-macos-arm64-1.0.1.zip: 1m0s boyunca yanıt gelmedi",
 		"installing, restarting": "kuruluyor, yeniden başlatılıyor",
 
 		"via tlsrec, direct reset 7608ms, tlsrec ok 587ms":                                "tlsrec ile açıldı; doğrudan kesildi 7608ms, tlsrec açtı 587ms",

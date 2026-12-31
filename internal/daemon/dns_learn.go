@@ -2,7 +2,11 @@ package daemon
 
 import (
 	"context"
+	"math/rand"
+	"net"
 	"net/netip"
+	"strconv"
+	"strings"
 	"time"
 
 	"golang.org/x/net/dns/dnsmessage"
@@ -75,12 +79,50 @@ func (d *Daemon) dnsProxyPort() int {
 	return d.dnsProx.Port()
 }
 
+// noteQUICFail says why a QUIC attempt failed, once per resolver and reason: a
+// handshake that times out leaves nothing else behind, and "the lookups are on
+// TCP" without the reason is what made this take three rounds.
+func (d *Daemon) noteQUICFail(host string, err error) {
+	why := brief(err.Error(), 200)
+	d.protoMu.Lock()
+	seen := d.quicWhy[host] == why
+	if d.quicWhy == nil {
+		d.quicWhy = map[string]string{}
+	}
+	d.quicWhy[host] = why
+	d.protoMu.Unlock()
+	if seen {
+		return
+	}
+	d.log.Warn("dns: QUIC did not work to a resolver", "host", host, "err", why,
+		"hint", "the lookups go over TCP until it does; dpishield dns-path says which transport is in use")
+}
+
+// noteDoHAnswer is what a DoH client calls when a resolver answers over a
+// protocol it did not use before: the journal says which transport the lookups
+// use, whether or not the answer was served from a cache on the way.
+func (d *Daemon) noteDoHAnswer(base, proto string) {
+	how := "HTTP/2"
+	if strings.HasPrefix(proto, "HTTP/3") {
+		how = "HTTP/3"
+	}
+	fields := []any{"resolver", baseLabel(base), "proto", proto}
+	if how == "HTTP/2" && d.cfg.DoHHTTP3 {
+		fields = append(fields, "hint", "the switch is on and this resolver answered over TCP: run dpishield dns-path")
+	}
+	d.log.Info("dns: lookups go over "+how, fields...)
+}
+
 // sawDNSAnswer is every answer the forwarder brought back: the names whose
 // HTTPS record carries an ECH key go into the rule set.
 func (d *Daemon) sawDNSAnswer(query, answer []byte) {
 	if d.dnsSeen.Add(1) == 1 {
 		d.log.Info("dns: lookups are coming through DPIShield")
 	}
+	// Which transport carried the answer, said once and again whenever it
+	// changes. Without this line the journal cannot tell HTTP/3 from HTTP/2,
+	// and a resolver quietly on TCP looks exactly like a working switch.
+
 	if !d.cfg.ECH {
 		return
 	}
@@ -184,3 +226,164 @@ const (
 	// echProbeMost bounds what is remembered.
 	echProbeMost = 4096
 )
+
+// DNSPath is what the daemon's own lookups use at this moment. The forwarder
+// asks upstream through the same client the capture's DNS uses, so this is also
+// what the Mac's ordinary lookups go through.
+type DNSPath struct {
+	Forwarder int      `json:"forwarder,omitempty"`  // port of the local forwarder; 0 when it is not running
+	Proto     string   `json:"proto,omitempty"`      // the protocol the last answer came over: HTTP/3.0, HTTP/2.0
+	QUIC      bool     `json:"quic"`                 // QUIC is what the next lookup will try
+	Switch    bool     `json:"switch"`               // the settings ask for HTTP/3
+	HTTP3On   bool     `json:"http3_on"`             // the QUIC path was put in front at all
+	QUICError string   `json:"quic_error,omitempty"` // what QUIC last said, when it failed
+	QUICBind  string   `json:"quic_bind,omitempty"`  // the interface the QUIC socket left by
+	Name      string   `json:"name,omitempty"`       // the name the test lookup asked for
+	RCode     string   `json:"rcode,omitempty"`      // and what the resolver answered with
+	ECHProto  string   `json:"ech_proto,omitempty"`  // the protocol the ECH lookups' resolver last answered over
+	ECHHosts  []string `json:"ech_hosts,omitempty"`  // the resolvers those lookups ask, hosts only
+	Resolvers []string `json:"resolvers"`            // hosts only: the account part of an address stays out
+	Answer    string   `json:"answer,omitempty"`     // the address the test lookup got
+	TookMS    int64    `json:"took_ms"`
+	Error     string   `json:"error,omitempty"`
+}
+
+// dnsPath answers with a real lookup, made the way the capture's lookups are:
+// through the forwarder when it runs, and through the same DoH client either
+// way. It is what says whether the HTTP/3 switch is doing anything.
+func (d *Daemon) dnsPath(ctx context.Context) DNSPath {
+	out := DNSPath{}
+	if d.doh == nil {
+		out.Error = "no resolver client"
+		return out
+	}
+	out.Switch = d.cfg.DoHHTTP3
+	out.QUICBind = d.doh.QUICBind()
+	if c := d.echDoH; c != nil {
+		for _, b := range c.Bases {
+			out.ECHHosts = append(out.ECHHosts, baseLabel(b))
+		}
+		for _, b := range c.Bases {
+			if p := c.ProtoFor(b); p != "" {
+				out.ECHProto = p
+				break
+			}
+		}
+	}
+	out.HTTP3On = d.doh.HTTP3Enabled()
+	for _, b := range d.doh.Bases {
+		out.Resolvers = append(out.Resolvers, baseLabel(b))
+	}
+	if len(d.doh.Bases) > 0 {
+		if ok, err := d.doh.HTTP3(d.doh.Bases[0]); err == nil {
+			out.QUIC = ok
+		}
+		out.QUICError = brief(d.doh.HTTP3Error(d.doh.Bases[0]), 200)
+	}
+	// A name nobody has asked for. The forwarder keeps a cache, and an answer
+	// from it never goes upstream: it would say nothing about the transport and
+	// the check would report whatever the last real query happened to use.
+	out.Name = "dns-path-" + strconv.FormatUint(rand.Uint64(), 36) + ".example.com"
+	msg, err := dnsQuery(out.Name)
+	if err != nil {
+		out.Error = brief(err.Error(), 200)
+		return out
+	}
+	began := time.Now()
+	var answer []byte
+	if d.dnsProx != nil {
+		out.Forwarder = d.dnsProx.Port()
+		answer, err = askForwarder(ctx, out.Forwarder, msg)
+	} else {
+		answer, err = d.doh.RawQuery(ctx, msg, 0)
+	}
+	out.TookMS = time.Since(began).Milliseconds()
+	// The protocol of the resolver that was asked, not the client's last answer
+	// of any kind: a trace page to another host is not the question.
+	out.Proto = ""
+	for _, b := range d.doh.Bases {
+		if p := d.doh.ProtoFor(b); p != "" {
+			out.Proto = p
+			break
+		}
+	}
+	if err != nil {
+		out.Error = brief(err.Error(), 200)
+		return out
+	}
+	// An answer that is not an answer - SERVFAIL, REFUSED, or no address at
+	// all - is a failure of the check, not a quiet success with a blank line.
+	addr, rcode, aerr := parseAnswer(answer)
+	if aerr != nil {
+		out.Error = brief(aerr.Error(), 200)
+		return out
+	}
+	out.RCode = rcode
+	// A name that does not exist is an answer, and it came from the resolver
+	// like any other: what the check is about is the transport that carried it.
+	if rcode != dnsmessage.RCodeSuccess.String() && rcode != dnsmessage.RCodeNameError.String() {
+		out.Error = "the resolver answered " + rcode
+		return out
+	}
+	out.Answer = addr
+	return out
+}
+
+// dnsQuery is one A question for name, packed for the wire.
+func dnsQuery(name string) ([]byte, error) {
+	n, err := dnsmessage.NewName(name + ".")
+	if err != nil {
+		return nil, err
+	}
+	m := dnsmessage.Message{RecursionDesired: true,
+		Questions: []dnsmessage.Question{{Name: n, Type: dnsmessage.TypeA, Class: dnsmessage.ClassINET}}}
+	return m.Pack()
+}
+
+// parseAnswer is the first address in a DNS answer, its result code, and
+// whether it could be read at all.
+func parseAnswer(msg []byte) (addr, rcode string, err error) {
+	var m dnsmessage.Message
+	if err := m.Unpack(msg); err != nil {
+		return "", "", err
+	}
+	rcode = m.RCode.String()
+	for _, a := range m.Answers {
+		if r, ok := a.Body.(*dnsmessage.AResource); ok {
+			return netip.AddrFrom4(r.A).String(), rcode, nil
+		}
+	}
+	return "", rcode, nil
+}
+
+// askForwarder puts the query to the local forwarder, which is where sing-box
+// sends every lookup the Mac makes.
+func askForwarder(ctx context.Context, port int, msg []byte) ([]byte, error) {
+	var dl net.Dialer
+	c, err := dl.DialContext(ctx, "udp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
+	if err != nil {
+		return nil, err
+	}
+	defer c.Close()
+	_ = c.SetDeadline(time.Now().Add(5 * time.Second))
+	if _, err := c.Write(msg); err != nil {
+		return nil, err
+	}
+	buf := make([]byte, 4096)
+	n, err := c.Read(buf)
+	if err != nil {
+		return nil, err
+	}
+	return buf[:n], nil
+}
+
+// baseLabel is a resolver's host, and whether the address carries an account
+// part, which stays out of anything printed or logged.
+func baseLabel(base string) string {
+	u := strings.TrimPrefix(strings.TrimPrefix(base, "https://"), "http://")
+	host, rest, _ := strings.Cut(u, "/")
+	if rest != "" && rest != "dns-query" {
+		return host + "/…"
+	}
+	return host
+}

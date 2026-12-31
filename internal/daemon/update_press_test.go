@@ -18,6 +18,7 @@ import (
 )
 
 func TestADoubleClickOnUpdateIsOnePress(t *testing.T) {
+	needSelfUpdate(t)
 	d := installRig(t)
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
 	old := update.PublicKey

@@ -179,6 +179,9 @@ func (d *Daemon) handle(ctx context.Context, r ipc.Request) (any, error) {
 	case "status":
 		return d.statusIn(r.T), nil
 
+	case "dnspath":
+		return d.dnsPath(ctx), nil
+
 	case "list":
 		cur := d.st.Resolve(d.sys.network().Key) // a known router's gateway key stands for its AS network
 		// Taken before the list is read: a change meanwhile only makes the

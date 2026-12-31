@@ -147,17 +147,22 @@ func makeStaging(p paths.Set) (string, error) {
 	return dir, os.Chmod(dir, 0o700)
 }
 
+// appTarget is true where the app bundle sits beside the program and is
+// updated with it. It is a variable so the tests can exercise that swap on the
+// machine that builds the release, which has no .app installed to swap.
+var appTarget = runtime.GOOS == "darwin"
+
 func targets(p paths.Set, stage string) []target {
 	exe := ""
 	if runtime.GOOS == "windows" {
 		exe = ".exe"
 	}
 	ts := []target{{src: filepath.Join(stage, "dpishield"+exe), dst: p.Installed, fresh: newPath(p.Installed)}}
-	switch runtime.GOOS {
-	case "darwin":
+	switch {
+	case appTarget:
 		ts = append(ts, target{src: filepath.Join(stage, "DPIShield.app"), dst: AppPath, optional: true,
 			fresh: filepath.Join(stagingDir(p), filepath.Base(AppPath))})
-	case "windows":
+	case runtime.GOOS == "windows":
 		tray := filepath.Join(p.Support, "autodpi-tray.exe")
 		ts = append(ts, target{src: filepath.Join(stage, "autodpi-tray.exe"), dst: tray, fresh: newPath(tray), optional: true})
 	}

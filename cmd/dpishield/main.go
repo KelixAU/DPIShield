@@ -70,6 +70,8 @@ Kullanım:
 
 Tanı:
   dpishield doctor                   ön kontroller
+  dpishield doh-timing               çözümleyicinin sorguları bu makineden ne kadar sürüyor (TCP ve QUIC)
+  dpishield dns-path                 servisin sorguları şu anda hangi taşıma ile gidiyor (gerçek bir sorguyla)
   dpishield stop-conflicts           GoodbyeDPI ve zapret'i durdur (Windows; yönetici)
   dpishield selftest                 bu kopyanın yardımcı programları bu makinede çalışıyor mu (ağa dokunmaz)
   dpishield report [-o DOSYA]        destek raporu: durum, denetimler, liste ve günlük tek zip'te (masaüstüne
@@ -105,6 +107,8 @@ Use:
 
 Diagnostics:
   dpishield doctor                   pre-flight checks
+  dpishield doh-timing               how long the resolver's queries take from this machine (TCP and QUIC)
+  dpishield dns-path                 which transport the service's lookups use right now (with a real query)
   dpishield stop-conflicts           stop GoodbyeDPI and zapret (Windows; administrator)
   dpishield selftest                 do this copy's helper programs work on this machine (touches no network)
   dpishield report [-o FILE]         support report: status, checks, the list and the log in one zip (written
@@ -151,7 +155,7 @@ func main() {
 	// `dpishield pause --help` paused the service. Asking for help prints the
 	// help, and a command that takes nothing refuses anything else.
 	switch cmd {
-	case "status", "pause", "resume", "networks", "doctor", "selftest", "add", "remove", "maint", "update", "stop-conflicts":
+	case "status", "pause", "resume", "networks", "doctor", "doh-timing", "dns-path", "selftest", "add", "remove", "maint", "update", "stop-conflicts":
 		for _, a := range args {
 			if a == "-h" || a == "--help" || a == "-help" || a == "help" {
 				fmt.Print(usage())
@@ -198,6 +202,10 @@ func main() {
 		logCmd(args)
 	case "doctor":
 		runDoctor(args)
+	case "doh-timing":
+		runDoHTiming(args)
+	case "dns-path":
+		runDNSPath(args)
 	case "stop-conflicts":
 		stopConflicts()
 	case "restart-service":

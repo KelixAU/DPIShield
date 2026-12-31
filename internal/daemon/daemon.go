@@ -221,8 +221,12 @@ type Daemon struct {
 	dnsOnce    sync.Once
 	dnsProx    *dnsproxy.Server
 	dnsSeen    atomic.Int64 // answers the forwarder has handled
+	echDoH     *netx.DoH    // the client the ECH lookups ask their resolvers with
 	dnsWarned  atomic.Bool  // the "nothing has come through" line is written once
-	httpLogged atomic.Int64 // HTTPS records logged, capped by httpLogMost
+	protoMu    sync.Mutex
+	protoSeen  string            // the protocol the last journalled lookup used
+	quicWhy    map[string]string // why QUIC last failed, per resolver, for the journal
+	httpLogged atomic.Int64      // HTTPS records logged, capped by httpLogMost
 	probeMu    sync.Mutex
 	probed     map[string]time.Time                                     // names we asked about ourselves, and when
 	echProbe   func(ctx context.Context, name string) ([]string, error) // a test's stand-in for the real question
@@ -673,6 +677,15 @@ func (d *Daemon) Run(ctx context.Context, opt Options) error {
 	d.dial = &netx.Dialer{Timeout: 30 * time.Second}
 	d.doh = netx.NewDoHServers(d.dial, d.cfg.DoHServers)
 	d.healthDoH = netx.NewDoHServers(d.dial, d.cfg.DoHServers)
+	// The ECH engine asks its own resolvers - the one chosen for ECH first -
+	// and those are the queries a filtered resolver's own page sees. It gets the
+	// same client and the same transport as the capture's lookups.
+	d.echDoH = netx.NewDoHServers(d.dial, echResolvers(d.cfg.ECHResolver, d.cfg.DoHServers))
+	if d.cfg.DoHHTTP3 {
+		d.doh.EnableHTTP3()
+		d.healthDoH.EnableHTTP3()
+		d.echDoH.EnableHTTP3()
+	}
 	// A resolver given by name (a filtered resolver's own endpoint) has to be
 	// looked up before it can be dialled, and by then our own TUN may be up:
 	// the lookup goes to the default resolvers, which are addresses, so it
@@ -682,6 +695,9 @@ func (d *Daemon) Run(ctx context.Context, opt Options) error {
 		return boot.LookupIPv4Within(ctx, name, 5*time.Second)
 	}
 	d.doh.Resolve, d.healthDoH.Resolve = resolve, resolve
+	d.echDoH.Resolve = resolve
+	d.doh.OnAnswer, d.echDoH.OnAnswer = d.noteDoHAnswer, d.noteDoHAnswer
+	d.doh.OnQUICFail, d.echDoH.OnQUICFail = d.noteQUICFail, d.noteQUICFail
 	d.mon = &netid.Monitor{DoH: d.doh, Log: d.log, OnChange: d.onNetChange}
 	d.val = &verdict.Validator{
 		Direct:  &probe.Prober{Dial: d.dial.DialContext, Timeout: 5 * time.Second},
@@ -1227,6 +1243,12 @@ func (d *Daemon) onNetChange(old, cur netid.Info) {
 	d.useNetwork(cur.Key)
 	if d.obs != nil {
 		d.obs.ForgetDead() // what no path could open there says nothing about here
+	}
+	// A network that refused QUIC is not this one: ask the resolvers over QUIC
+	// again from the next lookup instead of waiting out the backoff.
+	if d.doh != nil {
+		d.doh.RetryHTTP3()
+		d.healthDoH.RetryHTTP3()
 	}
 	d.mu.Lock()
 	d.warpNo = nil

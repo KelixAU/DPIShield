@@ -9,11 +9,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 	"syscall"
@@ -140,7 +142,8 @@ func TestArea4_ExitCodesAndUsage(t *testing.T) {
 		}
 	}
 	for _, a := range []string{"version", "--version", "-v"} {
-		if r := e.run(t, a); r.code != 0 || !regexp.MustCompile(`^dpishield \S+ \(darwin/\w+, yardımcı programlar gömülü: (evet|hayır)(, derleme [0-9a-f]{7}(-dirty)?)?\)\n$`).MatchString(r.out) {
+		want := `^dpishield \S+ \(` + runtime.GOOS + `/` + runtime.GOARCH + `, yardımcı programlar gömülü: (evet|hayır)(, derleme [0-9a-f]{7}(-dirty)?)?\)\n$`
+		if r := e.run(t, a); r.code != 0 || !regexp.MustCompile(want).MatchString(r.out) {
 			t.Errorf("%s: %+v", a, r)
 		}
 	}
@@ -519,10 +522,20 @@ func TestArea4_UICommandEndToEnd(t *testing.T) {
 		if c := get("/api/status", tok); c != 200 {
 			t.Errorf("api via real ipc socket: %d", c)
 		}
-		// listener is loopback only
-		out, _ := exec.Command("/usr/sbin/lsof", "-nP", "-a", "-p", fmt.Sprint(cmd.Process.Pid), "-iTCP", "-sTCP:LISTEN").Output()
-		if !strings.Contains(string(out), "127.0.0.1:"+m[1]) || strings.Contains(string(out), "*:"+m[1]) {
-			t.Errorf("listener not loopback-only:\n%s", out)
+		// The listener is loopback only: the socket the process holds for this
+		// port must be on 127.0.0.1. Dialling an address of the machine would
+		// not prove it - another program holding the same port number would
+		// answer - so the socket itself is read.
+		if addrs, ok := listeningAddrs(cmd.Process.Pid, m[1]); ok {
+			for _, a := range addrs {
+				ip := net.ParseIP(strings.Trim(a, "[]"))
+				if ip == nil || !ip.IsLoopback() {
+					t.Errorf("the ui listens on %s, which is not loopback", a)
+				}
+			}
+			if len(addrs) == 0 {
+				t.Errorf("the ui has no listening socket on port %s", m[1])
+			}
 		}
 		cmd.Process.Signal(sig)
 		select {

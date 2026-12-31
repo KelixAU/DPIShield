@@ -26,6 +26,8 @@ Two layers, doing different jobs.
 
 **Hiding the name, where the site allows it.** The third piece is ECH. For a site that publishes an ECH key, the site name inside the handshake is encrypted, so a network recording traffic cannot read it. If the ECH path cannot open a site, the same connection is handed to the engines above and the site is learned as usual.
 
+**Lookups over HTTP/3, where the line allows it.** The app asks its DNS resolvers over HTTP/3 when they support it and over TCP when they do not, so the first lookup after a quiet spell costs one round trip less. It is a switch in Settings, and it is off until you turn it on.
+
 It works at the network layer: every app, no VPN account, no proxy to configure.
 
 ## What it installs on your Mac
@@ -43,7 +45,7 @@ To remove all of it, certificate included, in one command:
 
 ## Install
 
-1. Download `DPIShield-1.2.0.dmg` from the releases page.
+1. Download `DPIShield-1.3.0.dmg` from the releases page.
 2. Open it, drag DPIShield to Applications, and open it.
 3. Settings, then turn on Enable ECH.
 

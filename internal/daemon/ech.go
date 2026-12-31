@@ -39,11 +39,16 @@ func (d *Daemon) newECH() *ech.Server {
 	if d.dial != nil {
 		dial = d.dial.DialContext
 	}
+	var query func(ctx context.Context, msg []byte, wait time.Duration) ([]byte, error)
+	if c := d.echDoH; c != nil {
+		query = c.RawQuery
+	}
 	srv, err := ech.New(ech.Options{
-		Dir:  filepath.Join(d.p.Support, "ech"),
-		DoH:  echResolvers(d.cfg.ECHResolver, d.cfg.DoHServers),
-		Log:  d.log,
-		Dial: dial,
+		Dir:   filepath.Join(d.p.Support, "ech"),
+		DoH:   echResolvers(d.cfg.ECHResolver, d.cfg.DoHServers),
+		Query: query,
+		Log:   d.log,
+		Dial:  dial,
 		// A connection the ECH path cannot get through goes to the engines,
 		// on the same millisecond the observer uses for its own hedge, and
 		// the site it opened is learned the usual way (onECHEvent).

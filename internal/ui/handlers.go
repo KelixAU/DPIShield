@@ -277,6 +277,7 @@ type Settings struct {
 	SpoofSNI    string   `json:"spoof_sni"`
 	DNSTakeover bool     `json:"dns_takeover"`
 	BlockQUIC   bool     `json:"block_quic"`
+	DoHHTTP3    bool     `json:"doh_http3"`
 	Escalate    bool     `json:"escalate_on_silence"`
 	Local       []string `json:"local_domains"`
 	RetestHours int      `json:"retest_hours"`
@@ -291,7 +292,7 @@ type Settings struct {
 
 // settingsOf is the page's view of a config.
 func settingsOf(c config.Config) Settings {
-	return Settings{c.Engines, c.SpoofSNI, c.DNSTakeover, c.BlockQUIC, c.EscalateOnSilence, c.LocalDomains, c.RetestHours, c.HedgeMS, c.Language, c.UpdateCheckHours, c.DirectDomains, c.DoHServers, c.ECH, c.ECHResolver}
+	return Settings{c.Engines, c.SpoofSNI, c.DNSTakeover, c.BlockQUIC, c.DoHHTTP3, c.EscalateOnSilence, c.LocalDomains, c.RetestHours, c.HedgeMS, c.Language, c.UpdateCheckHours, c.DirectDomains, c.DoHServers, c.ECH, c.ECHResolver}
 }
 
 // KnownEngines are the engines the settings page has rows for. warp is not
@@ -369,6 +370,9 @@ func (s *Server) putConfig(w http.ResponseWriter, r *http.Request) {
 	}
 	if _, ok := present["block_quic"]; !ok {
 		in.BlockQUIC = cur.BlockQUIC
+	}
+	if _, ok := present["doh_http3"]; !ok {
+		in.DoHHTTP3 = cur.DoHHTTP3
 	}
 	if _, ok := present["ech"]; !ok {
 		in.ECH = cur.ECH

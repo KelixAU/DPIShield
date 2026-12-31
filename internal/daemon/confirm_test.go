@@ -530,6 +530,7 @@ esac`)
 // installed by the service itself, however quiet the connection is: installing
 // is the user's to ask for (the Update button).
 func TestNothingIsInstalledWithoutBeingAskedFor(t *testing.T) {
+	needSelfUpdate(t)
 	d := installRig(t)
 	stagedBinary(t, d, goodBinary)
 	d.upd.mu.Lock()

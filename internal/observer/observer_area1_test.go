@@ -104,6 +104,38 @@ func fdCount() int {
 }
 
 // settle waits for the goroutine count to return to base (+slack).
+// socketFDCount counts the descriptors that are connections. Pipes are left
+// out: on Linux io.Copy hands its work to splice, and the runtime keeps a pool
+// of the pipes it used, sized by how many flows were copied at once, so a burst
+// of 300 flows leaves a few hundred pipe descriptors open that are nobody's to
+// close. macOS has no splice, and the product runs there.
+func socketFDCount() int {
+	d, err := os.ReadDir("/dev/fd")
+	if err != nil {
+		return -1
+	}
+	n := 0
+	for _, e := range d {
+		if l, err := os.Readlink("/dev/fd/" + e.Name()); err == nil && strings.HasPrefix(l, "socket:") {
+			n++
+		}
+	}
+	return n
+}
+
+// settleSocketFD waits for the connections to be gone: the last of them closes
+// a moment after the client side does.
+func settleSocketFD(base int, within time.Duration) int {
+	deadline := time.Now().Add(within)
+	for {
+		n := socketFDCount()
+		if n <= base+8 || time.Now().After(deadline) {
+			return n
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
 func settle(t *testing.T, base int, within time.Duration) int {
 	t.Helper()
 	deadline := time.Now().Add(within)
@@ -591,7 +623,7 @@ func TestArea1_ManyConcurrentFlows_NoLeak(t *testing.T) {
 		}
 	}()
 	time.Sleep(200 * time.Millisecond)
-	baseG, baseF := runtime.NumGoroutine(), fdCount()
+	baseG, baseF := runtime.NumGoroutine(), socketFDCount()
 	const N = 300
 	var wg sync.WaitGroup
 	var fail atomic.Int32
@@ -626,8 +658,7 @@ func TestArea1_ManyConcurrentFlows_NoLeak(t *testing.T) {
 	if g > baseG+4 {
 		t.Errorf("goroutines did not settle: base %d now %d\n%s", baseG, g, ourStacks())
 	}
-	time.Sleep(500 * time.Millisecond)
-	if f := fdCount(); f > baseF+8 {
+	if f := settleSocketFD(baseF, 8*time.Second); f > baseF+8 {
 		t.Errorf("fd leak: base %d now %d", baseF, f)
 	}
 	st := r.obs.Stats()

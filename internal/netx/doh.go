@@ -4,9 +4,11 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"github.com/quic-go/quic-go/http3"
 	"io"
 	"net"
 	"net/http"
@@ -53,11 +55,41 @@ type DoH struct {
 	// into this very resolver.
 	Resolve func(ctx context.Context, name string) ([]netip.Addr, error)
 
+	// sessions keeps the TLS tickets the resolver's QUIC and TLS handshakes
+	// leave, so a connection made after a quiet spell resumes instead of
+	// starting from nothing.
+	sessions tls.ClientSessionCache
+
 	mu     sync.Mutex
 	addrs  map[string]resolved   // server name -> addresses and when they were asked for
 	last   int                   // index into Bases of the server that answered last
 	conns  map[*dohConn]struct{} // every connection the transport has open
 	resets int                   // counts Reset: a connection begun before one is not used after it
+
+	// HTTP/3, when the settings ask for it: the transport, the one UDP socket
+	// under it, and the lock that makes them (see doh3.go).
+	h3      *http3.Transport
+	h3mu    sync.Mutex
+	h3conn  net.PacketConn
+	h3iface string
+	h3idx   int
+	h3alt   *http3.Transport // QUIC by the default route, made when the bound one fails
+
+	// OnAnswer, when set, is told the protocol a resolver answered over, each
+	// time it changes for that resolver. The journal says which transport the
+	// lookups use from this, whether or not the answer was cached anywhere on
+	// the way.
+	OnAnswer func(base, proto string)
+
+	// OnQUICFail, when set, is told why a QUIC attempt failed.
+	OnQUICFail func(host string, err error)
+
+	// proto is the protocol the last answer came over ("HTTP/3.0", "HTTP/2.0"),
+	// which is how the journal and `dpishield dns-path` can say what the
+	// lookups actually used rather than what they were meant to use.
+	protoMu sync.Mutex
+	proto   string            // the last answer of all, whatever the resolver
+	protos  map[string]string // and the last answer of each resolver
 }
 
 // resolved is one DoH server's name as it was last looked up.
@@ -169,6 +201,41 @@ func NewDoHServers(d *Dialer, servers []string) *DoH {
 	return doh
 }
 
+// noteProto records the protocol an answer came over, for the resolver that
+// answered and for the client as a whole.
+func (d *DoH) noteProto(base, p string) {
+	if p == "" {
+		return
+	}
+	d.protoMu.Lock()
+	d.proto = p
+	if d.protos == nil {
+		d.protos = map[string]string{}
+	}
+	changed := d.protos[base] != p
+	d.protos[base] = p
+	d.protoMu.Unlock()
+	if changed && d.OnAnswer != nil {
+		d.OnAnswer(base, p)
+	}
+}
+
+// ProtoFor is the protocol the resolver behind base last answered over, "" when
+// it has not answered since the client was made. A client-wide last answer would
+// say HTTP/2 because a trace page somewhere else did, which is not the question.
+func (d *DoH) ProtoFor(base string) string {
+	d.protoMu.Lock()
+	defer d.protoMu.Unlock()
+	return d.protos[base]
+}
+
+// LastProto is the protocol the last answer came over, "" before the first.
+func (d *DoH) LastProto() string {
+	d.protoMu.Lock()
+	defer d.protoMu.Unlock()
+	return d.proto
+}
+
 // KeepWarm keeps one connection to the resolvers open, asking a cheap name now
 // and then so it is never the first lookup of a quiet spell that pays for the
 // TCP connect and the TLS handshake. Measured on a line whose resolver answers
@@ -237,6 +304,7 @@ func (d *DoH) closeConns() {
 		_ = c.Close()
 	}
 	d.Client.CloseIdleConnections()
+	d.closeHTTP3()
 }
 
 // HostForURL brackets an IPv6 literal for use as the host of a URL.
@@ -377,6 +445,7 @@ func (d *DoH) queryOne(ctx context.Context, base, name, q string) ([]dnsmessage.
 	if err != nil {
 		return nil, err
 	}
+	d.noteProto(base, resp.Proto)
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		return nil, answered{fmt.Errorf("doh: HTTP %d", resp.StatusCode)}
@@ -517,6 +586,7 @@ func (d *DoH) publicIPOne(ctx context.Context, base string) (netip.Addr, error) 
 	if err != nil {
 		return netip.Addr{}, err
 	}
+	d.noteProto(base, resp.Proto)
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		return netip.Addr{}, answered{fmt.Errorf("trace: HTTP %d", resp.StatusCode)}
@@ -555,6 +625,7 @@ func (d *DoH) RawQuery(ctx context.Context, msg []byte, wait time.Duration) ([]b
 		if err != nil {
 			return err
 		}
+		d.noteProto(base, resp.Proto)
 		defer resp.Body.Close()
 		if resp.StatusCode != http.StatusOK {
 			return answered{fmt.Errorf("doh: HTTP %d", resp.StatusCode)}
