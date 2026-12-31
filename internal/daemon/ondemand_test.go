@@ -116,7 +116,12 @@ func TestASlowCiadpiIsFoundOnceItListens(t *testing.T) {
 	go func() { d.ciadpiLoop(ctx); close(done) }()
 	defer func() { cancel(); <-done }()
 	d.wakeCiadpi(ctx)
-	eventually(t, "listening", 8*time.Second, func() bool { return !portFree(port) })
+	// This wait is the setup, not the check: the stub sleeps six seconds and
+	// then starts a freshly built, unsigned binary, which macOS can take a
+	// while over on a loaded machine. What is being tested is the line below,
+	// that an attempt finds a ciadpi which is already listening instead of
+	// waiting its full time again.
+	eventually(t, "listening", 60*time.Second, func() bool { return !portFree(port) })
 	start := time.Now()
 	d.wakeCiadpi(ctx)
 	if took := time.Since(start); took > time.Second {
