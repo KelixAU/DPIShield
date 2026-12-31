@@ -114,6 +114,7 @@ func wordingTable() []wording {
 		{re: regexp.MustCompile(`(?s)^(\S+): no answer for (\S+)$`), tr: "$1: $2 boyunca yanıt gelmedi"},
 		{re: regexp.MustCompile(`(?s)^the new version stopped again and again$`), tr: "yeni sürüm üst üste durdu"},
 		{re: regexp.MustCompile(`(?s)^the new version was taken back$`), tr: "yeni sürüm geri alındı"},
+		{re: regexp.MustCompile(`(?s)^ECH failed, opened without it: (.*)$`), tr: "ECH başarısız oldu, şifresiz açıldı: $1"},
 		{re: regexp.MustCompile(`(?s)^installing, restarting$`), tr: "kuruluyor, yeniden başlatılıyor"},
 		{re: regexp.MustCompile(`(?s)^install failed: (.*)$`), tr: "kurulamadı: $1"},
 		{re: regexp.MustCompile(`(?s)^download failed: (.*)$`), tr: "indirilemedi: $1"},

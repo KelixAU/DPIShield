@@ -45,6 +45,7 @@ struct KindStyle {
         switch kind {
         case "repaired": return .init(symbol: "arrow.triangle.2.circlepath.circle.fill", color: .green, label: loc("Onarıldı", "Repaired"))
         case "listed": return .init(symbol: "plus.circle.fill", color: .blue, label: loc("Listeye eklendi", "Listed"))
+        case "plaintext": return .init(symbol: "lock.open.fill", color: .orange, label: loc("Şifresiz açıldı", "Opened in plaintext"))
         case "removed": return .init(symbol: "minus.circle.fill", color: .orange, label: loc("Listeden çıkarıldı", "Removed"))
         case "capture": return .init(symbol: "dot.radiowaves.left.and.right", color: .teal, label: loc("Yakalama", "Capture"))
         case "dns": return .init(symbol: "network", color: .indigo, label: "DNS")

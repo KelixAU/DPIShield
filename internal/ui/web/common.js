@@ -119,6 +119,7 @@ const KINDS = {
   "list-reset": ["k-trash", "orange", T("Liste sıfırlandı", "List reset")],
   warp: ["k-gear", "purple", "WARP"],
   ech: ["k-globe", "teal", "ECH"],
+  plaintext: ["k-globe", "orange", T("Şifresiz açıldı", "Opened in plaintext")],
   update: ["k-update", "blue", T("Güncelleme", "Update")],
 };
 const kindOf = (k) => KINDS[k] || ["k-dot", "gray", k];
