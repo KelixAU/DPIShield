@@ -101,7 +101,22 @@ func TestAResolverWithAPathKeepsOnlyItsHost(t *testing.T) {
 	if err := json.Unmarshal(b, &cfg); err != nil {
 		t.Fatal(err)
 	}
-	if len(cfg.DNS.Servers) != 1 || cfg.DNS.Servers[0]["server"] != "dns.example.com" {
+	// The host alone, and beside it the one address that resolves that host:
+	// sing-box refuses a server given by name without a resolver for it.
+	var host string
+	for _, srv := range cfg.DNS.Servers {
+		if srv["type"] == "https" {
+			host, _ = srv["server"].(string)
+			if srv["domain_resolver"] == nil {
+				t.Fatalf("a server given by name has no resolver: %v", srv)
+			}
+			continue
+		}
+		if srv["tag"] != bootstrapTag {
+			t.Fatalf("unexpected server %v", srv)
+		}
+	}
+	if host != "dns.example.com" {
 		t.Fatalf("servers %v, want the host alone", cfg.DNS.Servers)
 	}
 }

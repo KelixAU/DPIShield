@@ -356,6 +356,9 @@ func TestArea2_DoHListNormalisationAgreesWithDaemonClient(t *testing.T) {
 		_ = json.Unmarshal(cfg, &c)
 		var got []string
 		for _, s := range c.DNS.Servers {
+			if s["type"] == "udp" && s["tag"] == singbox.BootstrapTag {
+				continue // the address that resolves a server given by name
+			}
 			got = append(got, s["server"].(string))
 		}
 		if want := netx.CleanServers(in); !slices.Equal(got, want) {

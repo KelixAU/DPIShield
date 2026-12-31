@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -218,6 +219,32 @@ func dohServers(in []string) []string {
 	return out
 }
 
+// bootstrapTag is the resolver a server given by name is looked up through, when
+// every configured server is a name: one address, only for that job.
+const (
+	bootstrapTag = "bootstrap"
+	bootstrapDNS = "1.1.1.1"
+)
+
+// BootstrapTag is bootstrapTag for the tests outside this package.
+const BootstrapTag = bootstrapTag
+
+// isAddr reports whether a resolver entry is an address sing-box can dial
+// without resolving anything: a bare IPv4, a bracketed or bare IPv6, either with
+// a port.
+func isAddr(s string) bool {
+	s = strings.TrimSpace(s)
+	if h, _, err := net.SplitHostPort(s); err == nil {
+		s = h
+	}
+	s = strings.Trim(s, "[]")
+	if _, err := netip.ParseAddr(s); err == nil {
+		return true
+	}
+	// A URL is a name's job: its host is resolved like any other.
+	return false
+}
+
 // resolverTag is the DNS server route.default_domain_resolver names: the
 // forwarder when there is one, the first DoH server otherwise. Naming a server
 // that is not in the list is a configuration sing-box refuses outright.
@@ -294,8 +321,33 @@ func dnsConfig(servers []string, localDNS string, localSuffixes []string, proxy 
 		}
 		return dns
 	}
+	// A resolver given by name has to be resolved before it can be dialled, and
+	// sing-box refuses the whole configuration without the resolver that does
+	// it ("missing domain resolver for domain server address"). The first
+	// resolver given as an address does that job; when every one of them is a
+	// name, an address is added for it alone, so what the settings accept is
+	// always something sing-box will start with.
+	byName := false
+	bootstrap := ""
 	for i, s := range servers {
-		list = append(list, obj{"type": "https", "tag": dohTag(i), "server": s, "tcp_keep_alive": lineKeepAlive})
+		if isAddr(s) {
+			if bootstrap == "" {
+				bootstrap = dohTag(i)
+			}
+			continue
+		}
+		byName = true
+	}
+	if byName && bootstrap == "" {
+		list = append(list, obj{"type": "udp", "tag": bootstrapTag, "server": bootstrapDNS})
+		bootstrap = bootstrapTag
+	}
+	for i, s := range servers {
+		srv := obj{"type": "https", "tag": dohTag(i), "server": s, "tcp_keep_alive": lineKeepAlive}
+		if !isAddr(s) && bootstrap != dohTag(i) {
+			srv["domain_resolver"] = bootstrap
+		}
+		list = append(list, srv)
 	}
 	dns := obj{"servers": list, "final": dohTag(0)}
 	var rules []any
