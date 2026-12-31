@@ -1,4 +1,4 @@
-//go:build embedbins && !windows
+//go:build embedbins
 
 package embedded
 

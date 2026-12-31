@@ -43,7 +43,7 @@ func payload(name string) func() (io.ReadCloser, error) {
 }
 
 // payloadHashes maps each embedded helper's file name to the SHA-256 of the
-// bytes go:embed carries. scripts/build.sh and scripts/build-windows.sh write
+// bytes go:embed carries. scripts/build.sh writes
 // it into a generated Go file (payload_hashes_gen.go, see
 // scripts/gen-payload-hashes.sh) from the very files they are about to embed,
 // so the daemon never has to read the embedded copy (tens of MB of the

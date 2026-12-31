@@ -8,7 +8,7 @@ for b in sing-box ciadpi; do
     [ -x "bin/$b" ] || { echo "bin/$b missing; run scripts/fetch-bins.sh first" >&2; exit 1; }
     cp "bin/$b" "internal/embedded/payload/$b"
 done
-scripts/gen-payload-hashes.sh 'embedbins && !windows' payload_hashes_gen.go sing-box ciadpi
+scripts/gen-payload-hashes.sh 'embedbins' payload_hashes_gen.go sing-box ciadpi
 # What is embedded is what the fetch script built and recorded, not a file
 # that happens to lie in bin/ from an experiment.
 [ -f bin/SHA256SUMS ] && (cd bin && shasum -a 256 -c SHA256SUMS >/dev/null 2>&1) ||

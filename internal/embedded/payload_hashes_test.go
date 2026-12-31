@@ -5,7 +5,7 @@ package embedded
 import "testing"
 
 // Run with: go test -tags embedbins ./internal/embedded (after scripts/build.sh
-// or build-windows.sh): the generated constants must describe the embedded bytes.
+//): the generated constants must describe the embedded bytes.
 func TestPayloadHashesMatchEmbedded(t *testing.T) {
 	for _, name := range []string{SingBox, Ciadpi} {
 		want, ok := payloadHashes[name]

@@ -105,7 +105,6 @@ cd "$here"
 # whatever was just built. SB_NOPIN=1 skips this for an experiment; the
 # release script clears it.
 if [ -z "${SB_NOPIN:-}" ]; then
-    # Git Bash on Windows has sha256sum and not always shasum.
     got=$(if command -v shasum >/dev/null; then shasum -a 256 "$OUT"; else sha256sum "$OUT"; fi | awk '{print $1}')
     want=$(awk -v k="$GOOS_-$GOARCH_" '$2 == k { print $1 }' expected.sha256 2>/dev/null)
     [ "$got" = "$want" ] || {

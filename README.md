@@ -10,7 +10,7 @@ For a site that does not support ECH, the name is still visible in the handshake
 
 What is not hidden either way is the address of the server you connected to. A site with an address of its own is easier to guess at from that address. A site behind a shared one is much harder to guess.
 
-DPIShield is a small menu bar app for Safari on macOS, on Apple silicon, that does this. It uses Encrypted Client Hello, the part of TLS that hides the site name inside the encrypted handshake, and it sends DNS lookups over HTTPS, so for those sites the name is not visible in the handshake or in the lookup before it. Sites that do not support ECH, or that a network blocks, go through the same fallback engines AutoDPI uses, and each site is learned once so it opens quickly the next time.
+DPIShield is a small menu bar app for Safari on macOS (Apple silicon) that gets you past DPI blocking and adds Encrypted Client Hello until Apple ships it. Encrypted Client Hello is the part of TLS that hides the site name inside the encrypted handshake, and DPIShield sends DNS lookups over HTTPS too, so for those sites the name is not visible in the handshake or in the lookup before it. Sites that do not support ECH, or that a network blocks, go through the same fallback engines AutoDPI uses, and each site is learned once so it opens quickly the next time.
 
 ## Why ECH is in this project
 

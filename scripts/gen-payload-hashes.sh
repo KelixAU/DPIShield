@@ -1,7 +1,7 @@
 #!/bin/bash
 # Write internal/embedded/<outfile>: the SHA-256 of each helper that is about to
 # be embedded, as a Go constant table (see internal/embedded.payloadHashes).
-# Called by scripts/build.sh and scripts/build-windows.sh after they copied the
+# Called by scripts/build.sh after it copied the
 # helpers into internal/embedded/payload/, so the hashes describe exactly the
 # bytes go:embed will carry.
 #

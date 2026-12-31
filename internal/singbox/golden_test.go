@@ -63,8 +63,6 @@ func TestConfigurationsAreUnchanged(t *testing.T) {
 	}{
 		{"macos-default", "darwin", fresh},
 		{"macos-ipv6", "darwin", with(func(o *Options) { o.IPv6 = true })},
-		{"windows-default", "windows", with(func(o *Options) { o.StrictRoute = true })},
-		{"windows-ipv6", "windows", with(func(o *Options) { o.StrictRoute, o.IPv6 = true, true })},
 		{"every-engine-with-warp", "darwin", with(func(o *Options) {
 			o.Engines, o.IPv6 = engines, true
 			o.DoH = []string{"1.1.1.1", "8.8.8.8", "2606:4700:4700::1111"}
