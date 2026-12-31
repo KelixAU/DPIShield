@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.2
+
+- The menu bar shield sits on the middle line of the menu bar. The drawings
+  carried their own padding, one pixel above the shield and three below it, and
+  the app centres the drawing rather than the shield, so the shield rode half a
+  point high next to the system's icons. All seven states are re-padded, at
+  every scale.
+
 ## 1.3.1
 
 - A site may publish several HTTPS records, each describing a different
