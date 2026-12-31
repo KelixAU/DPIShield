@@ -55,6 +55,8 @@ else
     cp "${BUILT[0]}" "$APP/Contents/MacOS/$NAME"
 fi
 cp "$SRC/Info.plist" "$APP/Contents/Info.plist"
+# The menu bar drawings: the Split shield per state, loaded by name at runtime.
+cp "$SRC"/macos-app/menu-bar/mb-*.png "$APP/Contents/Resources/" 2>/dev/null || true
 cp "$WORK/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 # The app carries the service program: its Install button runs it, so nobody

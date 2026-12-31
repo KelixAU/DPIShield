@@ -1,26 +1,32 @@
 # DPIShield
 
+<p align="center">
+  <img src="docs/icon.png" width="128" alt="DPIShield">
+</p>
+
 Your network can see which server your browser connects to. For a site that supports ECH, it should not be able to read the name of the site you asked for, and while DPIShield is running it cannot: the name is encrypted in the handshake, and the DNS lookup that came before it goes over HTTPS.
 
 For a site that does not support ECH, the name is still visible in the handshake. Nothing on the Mac side can hide that. Those sites go through the fallback engines instead, which are there for a different job: opening sites a network blocks.
 
 What is not hidden either way is the address of the server you connected to. A site with an address of its own is easier to guess at from that address. A site behind a shared one is much harder to guess.
 
-DPIShield is a small menu bar app for macOS that does this. It uses Encrypted Client Hello, the part of TLS that hides the site name inside the encrypted handshake, and it sends DNS lookups over HTTPS, so for those sites the name is not visible in the handshake or in the lookup before it. Sites that do not support ECH, or that a network blocks, go through the same fallback engines AutoDPI uses, and each site is learned once so it opens quickly the next time.
+DPIShield is a small menu bar app for Safari on macOS, on Apple silicon, that does this. It uses Encrypted Client Hello, the part of TLS that hides the site name inside the encrypted handshake, and it sends DNS lookups over HTTPS, so for those sites the name is not visible in the handshake or in the lookup before it. Sites that do not support ECH, or that a network blocks, go through the same fallback engines AutoDPI uses, and each site is learned once so it opens quickly the next time.
 
-## Why it exists
+## Why ECH is in this project
 
-Safari does not support ECH yet. Until Apple ships it, the only way to get it on a Mac is to put a local engine in front of Safari's connections, and that is what this is.
-
-It is built on AutoDPI, and that is not a footnote: the engine ladder, the learning, the menu bar app and the update machinery are AutoDPI's work. DPIShield adds the ECH engine and the pieces it needs. Thank you to its author: https://github.com/Shuushi0/AutoDPI
+Safari has no ECH support yet. Until Apple ships it, the way to get it on a Mac is a small local engine in front of Safari, which needs a certificate your Mac trusts. Getting past blocks is AutoDPI's work. DPIShield adds this so the site name is hidden too, where the site supports it. When Safari does ECH natively, this part will have done its job.
 
 ## What it does
 
-- **Encrypted Client Hello, for sites that publish an ECH key.** The site name inside the TLS handshake is encrypted, so a network that records traffic cannot read which site you opened.
-- **DNS over HTTPS, for everything.** While it runs, the Mac's DNS lookups are answered over HTTPS through the tunnel, so the name is not readable in a plain DNS query either, whatever the site supports.
-- **A fallback that keeps you browsing.** If the ECH engine cannot open a site, the same connection is handed to the normal engines instead of failing. The site opens, and it is learned like any other site, so the next visit goes straight to the engine that works. Nothing to restart, nothing to configure.
-- **Sites without ECH are passed through untouched.** If a site publishes no ECH key, its traffic is tunnelled byte for byte, and the local certificate is never used for it. Its name stays visible in the handshake.
-- **One switch.** Settings has a single control for it, off by default.
+Two layers, doing different jobs.
+
+**Getting around the block.** Blocking on a school, office or hotel network usually works by reading the first packet of a connection, finding the site name in it, and dropping the connection. DPIShield sends that first packet in a shape the filter does not recognise: one engine splits it into two pieces, one shuffles it the way a broken network stack would, and one puts a decoy name in front of the real one. The filter cannot find what it looks for, so the connection goes through. None of that encrypts anything; it is about not being recognised.
+
+**Learning.** When a connection is reset or answered with a fake reply, DPIShield opens that same connection another way, remembers the site for the network you are on, and sends later visits the way that works. A site that only times out is never listed, so a slow line cannot poison the list.
+
+**Hiding the name, where the site allows it.** The third piece is ECH. For a site that publishes an ECH key, the site name inside the handshake is encrypted, so a network recording traffic cannot read it. If the ECH path cannot open a site, the same connection is handed to the engines above and the site is learned as usual.
+
+It works at the network layer: every app, no VPN account, no proxy to configure.
 
 ## What it installs on your Mac
 
@@ -56,6 +62,15 @@ The app updates itself from its own signed releases, so there is nothing to down
 - macOS only, Apple Silicon only.
 - If macOS refuses to trust the certificate, the switch turns itself back off and shows the one command that fixes it, rather than leaving ECH on with a certificate nothing trusts.
 - Uploads and form posts are not retried on a second connection, so they wait for the ECH path instead of risking being sent twice.
+
+## Supporting it
+
+DPIShield is free and stays free. If it saves you something and you want to put something back, there are two separate places to do it:
+
+- **This project.** Bitcoin only: `bc1qmqpttj5elqpzp2gwnunx73yv5tgtkmsrm3yyay`. Send it on the Bitcoin network. Anything sent on another network is lost, and there is no way to get it back.
+- **AutoDPI, which this is built on.** Its author's GitHub Sponsors page and his own wallets are in the app's donate panel, marked as his, and on [his project page](https://github.com/Shuushi0/AutoDPI).
+
+Neither is expected. A star on the repo helps just as much.
 
 ## Licence and credit
 

@@ -1,6 +1,6 @@
 # Security
 
-DPIShield runs as root (macOS) or SYSTEM (Windows) and handles the computer's network traffic. A weakness in
+DPIShield runs as root on macOS and handles the computer's network traffic. A weakness in
 it matters, and reports are welcome.
 
 ## Reporting a vulnerability
@@ -16,7 +16,7 @@ it when the user presses Update.
 
 - Anything that lets another account on the same computer, or a web page open in the browser, control the
   service, read what it stores (the learned lists, the log) or run code with its rights. By design, people
-  signed in to a Windows computer, and administrators on macOS, can use the service through the DPIShield
+  administrators on macOS can use the service through the DPIShield
   window: see the lists and recent events, pause it or shut it down.
 - Anything that lets someone on the network make DPIShield install something, send traffic somewhere it
   should not go, or leave the computer's DNS or routes in a broken state.

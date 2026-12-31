@@ -37,7 +37,32 @@ enum MenuBarIcon {
         }
     }
 
+    /// The Split shield the bundle carries, one drawing per state, when it is
+    /// there. Without it the Apple symbols below are used, so a build without
+    /// the images still shows something.
+    private static func plainAsset(_ state: AppState) -> String {
+        switch state {
+        case .active: return "mb-active"
+        case .starting: return "mb-starting"
+        case .standby: return "mb-standby"
+        case .paused: return "mb-paused"
+        case .offline: return "mb-offline"
+        case .error: return "mb-error"
+        case .unreachable: return "mb-unreachable"
+        }
+    }
+
     private static func renderPlain(_ state: AppState) -> NSImage {
+        if let glyph = NSImage(named: plainAsset(state)) {
+            let img = NSImage(size: size, flipped: false) { rect in
+                let s = glyph.size
+                glyph.draw(in: NSRect(x: (rect.width - s.width) / 2, y: (rect.height - s.height) / 2, width: s.width, height: s.height))
+                return true
+            }
+            img.isTemplate = true
+            img.accessibilityDescription = "DPIShield: \(state.title)"
+            return img
+        }
         let cfg = NSImage.SymbolConfiguration(pointSize: 15, weight: .medium, scale: .medium)
         let sym = (NSImage(systemSymbolName: plainSymbol(state), accessibilityDescription: nil)
             ?? NSImage(systemSymbolName: "shield", accessibilityDescription: nil))?.withSymbolConfiguration(cfg)
