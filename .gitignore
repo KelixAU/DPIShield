@@ -25,5 +25,7 @@ rsrc_windows_*.syso
 *.out
 .DS_Store
 
-# a build of ./cmd/dpishield lands here by default
-dpishield
+# a build of ./cmd/dpishield lands in the repository root by default. Anchored:
+# an unanchored name here ignored cmd/dpishield itself, and the program's source
+# never reached the repository.
+/dpishield

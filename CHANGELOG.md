@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.1
+
+- A site whose direct connection keeps being reset is learned after three
+  repairs in half an hour, instead of being repaired and forgotten every time.
+  Apple's image servers did exactly that: the probe answered, the browser's
+  connections were cut, and each visit paid for both.
+- The program's source directory is in the repository again: an ignore rule
+  matched it, so the published tree could not be built from a clone.
+
 ## 1.2.0
 
 Encrypted Client Hello for Safari, and the app is DPIShield's own.

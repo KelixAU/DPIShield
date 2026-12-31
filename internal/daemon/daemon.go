@@ -265,6 +265,7 @@ type Daemon struct {
 	moveSeen    map[string]time.Time        // network|domain|engine -> when that engine was first seen to time out (see secondLook)
 	cuts        map[string]*judgment        // name|engine -> connections cut on that engine lately (see sawCut)
 	slowWins    map[string]*judgment        // listed name -> hedge wins over its engine lately (see sawHedgeWin)
+	repairs     map[string]*judgment        // unlisted name|engine -> repairs lately (see repairedTooOften)
 	findings    []audit.Finding             // the system audit's latest result
 	everActive  bool                        // the capture was verified at least once since start
 	backingOff  bool                        // the last pass only waited out a failed capture
@@ -2646,6 +2647,20 @@ func (d *Daemon) onEvent(ev observer.Event) {
 	if ev.Outcome != observer.Fallback || ev.SNI == "" {
 		return
 	}
+	// A site whose direct path keeps being reset is listed even when a probe
+	// says the direct path works: the probe sees one connection on a quiet
+	// moment, while the browser runs into the resets. Apple's image hosts are
+	// the standing example, repaired connection after connection, never
+	// learned, and paying a reset and a replay on every visit.
+	if ev.Engine != "" && d.repairedTooOften(ev.SNI, ev.Engine, time.Now()) {
+		net := d.sys.network()
+		if net.Key != "" && net.Online {
+			if _, listed := d.st.Match(net.Key, ev.SNI); !listed {
+				d.logOnly("learned", ev.SNI, "repaired "+strconv.Itoa(repairsToLearn)+" times, listed via "+ev.Engine)
+				d.list(net.Key, ev.SNI, ev.Engine)
+			}
+		}
+	}
 	ap, err := netip.ParseAddrPort(ev.Dest)
 	if err != nil {
 		return
@@ -2688,6 +2703,40 @@ func (d *Daemon) askRelook(ev observer.Event) {
 	case d.cands <- candidate{host: ev.SNI, ip: ip, engine: ev.Engine, listed: ev.Listed, cut: cut}:
 	default:
 	}
+}
+
+const (
+	// repairsToLearn is how many repairs of one unlisted host make it a site to
+	// learn, and repairWindow how long they are counted for. Three inside half
+	// an hour is a pattern; one or two is a bad moment on a long-lived page.
+	repairsToLearn = 3
+	repairWindow   = 30 * time.Minute
+)
+
+// repairedTooOften counts one more repair of an unlisted host on one engine and
+// says whether that makes repairsToLearn inside repairWindow. The map is bounded
+// the way the others are: forgotten entries go first.
+func (d *Daemon) repairedTooOften(host, engine string, now time.Time) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.repairs == nil {
+		d.repairs = map[string]*judgment{}
+	}
+	id := host + "|" + engine
+	r := d.repairs[id]
+	if r == nil || now.Sub(r.at) > repairWindow {
+		r = &judgment{at: now}
+		d.repairs[id] = r
+	}
+	r.strikes++ // the count, not a strike: the field is the same shape
+	if len(d.repairs) > maxJudged {
+		for k, v := range d.repairs {
+			if now.Sub(v.at) > repairWindow {
+				delete(d.repairs, k)
+			}
+		}
+	}
+	return r.strikes >= repairsToLearn
 }
 
 // cutsWithin is how long one connection cut on a name's listed engine waits for
