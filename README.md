@@ -4,6 +4,10 @@
   <img src="docs/icon.png" width="128" alt="DPIShield">
 </p>
 
+<p align="center">
+  <a href="https://github.com/KelixAU/DPIShield/releases/latest">Download the latest release</a>
+</p>
+
 Your network can see which server your browser connects to. For a site that supports ECH, it should not be able to read the name of the site you asked for, and while DPIShield is running it cannot: the name is encrypted in the handshake, and the DNS lookup that came before it goes over HTTPS.
 
 For a site that does not support ECH, the name is still visible in the handshake. Nothing on the Mac side can hide that. Those sites go through the fallback engines instead, which are there for a different job: opening sites a network blocks.
@@ -45,7 +49,7 @@ To remove all of it, certificate included, in one command:
 
 ## Install
 
-1. Download `DPIShield-1.3.0.dmg` from the releases page.
+1. Download `DPIShield-1.3.0.dmg` from the [releases page](https://github.com/KelixAU/DPIShield/releases).
 2. Open it, drag DPIShield to Applications, and open it.
 3. Settings, then turn on Enable ECH.
 
@@ -53,7 +57,7 @@ macOS 13 or later, on Apple Silicon.
 
 ## Updates
 
-The app updates itself from its own signed releases, so there is nothing to download by hand after the first install. Each release also brings in the latest changes from AutoDPI: the base is merged in release by release, so fixes and improvements from it keep arriving here. They are not pulled in automatically between releases.
+The app updates itself from its own [signed releases](https://github.com/KelixAU/DPIShield/releases), so there is nothing to download by hand after the first install. Each release also brings in the latest changes from AutoDPI: the base is merged in release by release, so fixes and improvements from it keep arriving here. They are not pulled in automatically between releases.
 
 ## Limits worth knowing
 
