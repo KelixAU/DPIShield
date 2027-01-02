@@ -36,12 +36,10 @@ concurrency:
 
 jobs:
   release:
-    # macos-13 is the Intel image every plan can run. The app is built for
-    # arm64 regardless (scripts/build-app.sh, and release.sh sets GOARCH), so
-    # the image the runner uses does not change what is shipped. macos-14 was
-    # refused here: "The configuration 'macos-14-arm64-us-default' is not
-    # supported".
-    runs-on: macos-13
+    # macos-latest is the current standard image: Apple Silicon, and free for
+    # a public repository. macos-13 and macos-14 are retired labels now, and a
+    # job asking for one waits in the queue for a runner that never comes.
+    runs-on: macos-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
