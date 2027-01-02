@@ -36,7 +36,12 @@ concurrency:
 
 jobs:
   release:
-    runs-on: macos-14
+    # macos-13 is the Intel image every plan can run. The app is built for
+    # arm64 regardless (scripts/build-app.sh, and release.sh sets GOARCH), so
+    # the image the runner uses does not change what is shipped. macos-14 was
+    # refused here: "The configuration 'macos-14-arm64-us-default' is not
+    # supported".
+    runs-on: macos-13
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
