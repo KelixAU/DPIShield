@@ -52,15 +52,16 @@ func (d *DoH) EnableHTTP3() {
 	h2 := d.Client.Transport
 	bad := map[string]refusal{}
 	var lastErr map[string]string
+	var closed map[string]string
 	if old, ok := h2.(*h3ThenH2); ok {
 		// Already enabled: keep the TCP side and what the resolvers said.
-		h2, bad, lastErr = old.h2, old.bad, old.lastErr
+		h2, bad, lastErr, closed = old.h2, old.bad, old.lastErr, old.closed
 	}
 	if lastErr == nil {
 		lastErr = map[string]string{}
 	}
 	d.h3 = d.newH3()
-	d.Client.Transport = &h3ThenH2{h3: d.h3, h2: h2, bad: bad, lastErr: lastErr, retry: d.unboundH3, onRetry: func(host string, first error) {
+	d.Client.Transport = &h3ThenH2{h3: d.h3, h2: h2, bad: bad, lastErr: lastErr, closed: closed, retry: d.unboundH3, onRetry: func(host string, first error) {
 		if d.OnQUICFail != nil && first != nil {
 			d.OnQUICFail(host, fmt.Errorf("%w (the next attempt, by the default route, worked)", first))
 		}
@@ -72,78 +73,106 @@ func (d *DoH) EnableHTTP3() {
 	}}
 }
 
-// unboundH3 is a QUIC transport whose socket is not bound to any interface: the
-// default route decides, which is right when the interface picked at the moment
-// the other socket was made is not the way out any more. It is made once.
-func (d *DoH) unboundH3() roundTripperCloser {
-	d.h3mu.Lock()
-	defer d.h3mu.Unlock()
-	if d.h3alt != nil {
-		return d.h3alt
+// h3QUICConfig is what every connection the resolver client makes uses. A
+// keepalive means a connection that is in use is never closed for idleness, and
+// the idle timeout is shorter than quic-go's default so one that is not is let
+// go of promptly instead of being held for minutes.
+func h3QUICConfig() *quic.Config {
+	return &quic.Config{
+		KeepAlivePeriod: 10 * time.Second,
+		MaxIdleTimeout:  60 * time.Second,
 	}
-	alt := &http3.Transport{
-		TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13, ClientSessionCache: d.sessions},
-		Dial:            d.dialQUICUnbound,
-	}
-	d.h3alt = alt
-	return alt
 }
 
-// dialQUICUnbound dials QUIC with a socket that is left to the default route.
-func (d *DoH) dialQUICUnbound(ctx context.Context, addr string, tlsCfg *tls.Config, cfg *quic.Config) (*quic.Conn, error) {
-	ua, err := d.quicAddr(ctx, addr)
-	if err != nil {
-		return nil, err
-	}
-	network := "udp4"
-	if ua.IP != nil && ua.IP.To4() == nil {
-		network = "udp6"
-	}
-	var lc net.ListenConfig
-	pc, err := lc.ListenPacket(ctx, network, ":0")
-	if err != nil {
-		return nil, err
-	}
+// capHandshake gives a QUIC handshake at most quicHandshakeWait, whatever the
+// caller asked for.
+func capHandshake(cfg *quic.Config) *quic.Config {
 	if cfg == nil {
-		cfg = &quic.Config{}
+		cfg = h3QUICConfig()
 	}
 	if cfg.HandshakeIdleTimeout == 0 || cfg.HandshakeIdleTimeout > quicHandshakeWait {
 		c := *cfg
 		c.HandshakeIdleTimeout = quicHandshakeWait
 		cfg = &c
 	}
-	return quic.Dial(ctx, pc, ua, tlsCfg, cfg)
+	return cfg
+}
+
+// unboundH3 is a QUIC transport whose socket is not bound to any interface: the
+// default route decides, which is right when the interface picked at the moment
+// the other socket was made is not the way out any more. It is made once.
+func (d *DoH) unboundH3() roundTripperCloser {
+	d.h3altmu.Lock()
+	defer d.h3altmu.Unlock()
+	if d.h3alt != nil {
+		return d.h3alt
+	}
+	d.h3alt = &http3.Transport{
+		TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13, ClientSessionCache: d.sessions},
+		Dial:            d.dialQUICUnbound,
+		QUICConfig:      h3QUICConfig(),
+	}
+	return d.h3alt
+}
+
+// dialQUICUnbound dials QUIC with a socket that is left to the default route.
+// The socket and the transport over it are made once and kept: a PacketConn can
+// only be handled by one quic.Transport, and making a socket per dial leaked one
+// for every retry.
+func (d *DoH) dialQUICUnbound(ctx context.Context, addr string, tlsCfg *tls.Config, cfg *quic.Config) (*quic.Conn, error) {
+	ua, err := d.quicAddr(ctx, addr)
+	if err != nil {
+		return nil, err
+	}
+	d.h3altmu.Lock()
+	tr := d.h3altTr
+	d.h3altmu.Unlock()
+	if tr == nil {
+		network := "udp4"
+		if ua.IP != nil && ua.IP.To4() == nil {
+			network = "udp6"
+		}
+		var lc net.ListenConfig
+		pc, perr := lc.ListenPacket(ctx, network, ":0")
+		if perr != nil {
+			return nil, perr
+		}
+		d.h3altmu.Lock()
+		if d.h3altTr == nil {
+			d.h3altConn = pc
+			d.h3altTr = &quic.Transport{Conn: pc}
+		} else {
+			_ = pc.Close()
+		}
+		tr = d.h3altTr
+		d.h3altmu.Unlock()
+	}
+	return tr.Dial(ctx, ua, tlsCfg, capHandshake(cfg))
 }
 
 func (d *DoH) newH3() *http3.Transport {
 	return &http3.Transport{
 		TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13, ClientSessionCache: d.sessions},
 		Dial:            d.dialQUIC,
+		QUICConfig:      h3QUICConfig(),
 	}
 }
 
 // dialQUIC opens a QUIC connection from a socket that leaves the same way the
 // TCP dialer's sockets do: by the physical interface, around our own capture.
-// One socket serves every resolver: QUIC demultiplexes by connection, and a
-// socket per query would be a file descriptor per query.
+// One socket, and one quic.Transport over it, serves every connection to every
+// resolver: QUIC demultiplexes by connection ID, and a socket per query would be
+// a file descriptor per query.
 func (d *DoH) dialQUIC(ctx context.Context, addr string, tlsCfg *tls.Config, cfg *quic.Config) (*quic.Conn, error) {
 	ua, err := d.quicAddr(ctx, addr)
 	if err != nil {
 		return nil, err
 	}
-	pc, err := d.packetConn(ctx, ua)
+	_, tr, err := d.packetConn(ctx, ua)
 	if err != nil {
 		return nil, err
 	}
-	if cfg == nil {
-		cfg = &quic.Config{}
-	}
-	if cfg.HandshakeIdleTimeout == 0 || cfg.HandshakeIdleTimeout > quicHandshakeWait {
-		c := *cfg
-		c.HandshakeIdleTimeout = quicHandshakeWait
-		cfg = &c
-	}
-	return quic.Dial(ctx, pc, ua, tlsCfg, cfg)
+	return tr.Dial(ctx, ua, tlsCfg, capHandshake(cfg))
 }
 
 // quicAddr is the socket address for a resolver, and it looks a resolver given
@@ -166,7 +195,14 @@ func (d *DoH) quicAddr(ctx context.Context, addr string) (*net.UDPAddr, error) {
 	return net.ResolveUDPAddr("udp", addr)
 }
 
-func (d *DoH) packetConn(ctx context.Context, ua *net.UDPAddr) (net.PacketConn, error) {
+// packetConn is the UDP socket the resolver's QUIC connections leave by, and the
+// one transport that handles it. quic-go allows a single PacketConn to be
+// handled by a single Transport ("bad things will happen if passed to multiple
+// Transports"), so the transport is made with the socket and kept. A quic.Dial
+// per connection, as this used to do, builds a single-use transport every time
+// and sets a read deadline on the shared socket when that connection ends, while
+// the next one is reading from it.
+func (d *DoH) packetConn(ctx context.Context, ua *net.UDPAddr) (net.PacketConn, *quic.Transport, error) {
 	d.h3mu.Lock()
 	defer d.h3mu.Unlock()
 	// Which interface is the way out now. A socket bound to the one that was
@@ -182,9 +218,14 @@ func (d *DoH) packetConn(ctx context.Context, ua *net.UDPAddr) (net.PacketConn, 
 	}
 	if d.h3conn != nil {
 		if d.h3idx == ifc.Index {
-			return d.h3conn, nil
+			return d.h3conn, d.h3tr, nil
 		}
-		// The way out moved: this socket cannot be used any more.
+		// The way out moved: neither this socket nor the transport on it can be
+		// used any more.
+		if d.h3tr != nil {
+			_ = d.h3tr.Close()
+			d.h3tr = nil
+		}
 		_ = d.h3conn.Close()
 		d.h3conn, d.h3iface, d.h3idx = nil, "", 0
 	}
@@ -198,12 +239,13 @@ func (d *DoH) packetConn(ctx context.Context, ua *net.UDPAddr) (net.PacketConn, 
 	}
 	pc, err := lc.ListenPacket(ctx, network, ":0")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	d.h3conn = pc
 	d.h3iface = ifc.Name
 	d.h3idx = ifc.Index
-	return pc, nil
+	d.h3tr = &quic.Transport{Conn: pc}
+	return d.h3conn, d.h3tr, nil
 }
 
 // bindControlUDP is bindControl with the buffer quic-go needs.
@@ -265,6 +307,7 @@ type h3ThenH2 struct {
 	mu      sync.Mutex
 	bad     map[string]refusal
 	lastErr map[string]string // what QUIC last said, kept across a network change
+	closed  map[string]string // the last failure was this side closing the connection, not a refusal
 	// retry is a second QUIC transport whose socket is not bound to an
 	// interface. The first one leaves by the interface that was the way out
 	// when it was made; when that is not the way out any more, the default
@@ -322,26 +365,55 @@ func (t *h3ThenH2) RoundTrip(req *http.Request) (*http.Response, error) {
 				// A failure that a later handshake made good is not news any
 				// more: dns-path would otherwise keep printing it for ever.
 				delete(t.lastErr, host)
+				delete(t.closed, host)
 				t.mu.Unlock()
 				return resp, nil
 			}
-			t.mu.Lock()
-			r := t.bad[host]
-			r.tries++
-			r.at = time.Now()
-			r.why = err.Error()
-			if t.lastErr == nil {
-				t.lastErr = map[string]string{}
-			}
-			t.lastErr[host] = err.Error()
-			t.bad[host] = r
-			t.mu.Unlock()
-			if t.onFail != nil {
-				t.onFail(host, err)
+			if isLocalClose(err) {
+				// This side closed the connection while the query was on it: a
+				// reset, or the transport thrown away. That is not the resolver
+				// refusing QUIC, and counting it as one is what parked a healthy
+				// resolver on TCP for two hours. It is noted for dns-path, and the
+				// query goes over TCP with no wait imposed.
+				t.mu.Lock()
+				if t.closed == nil {
+					t.closed = map[string]string{}
+				}
+				t.closed[host] = err.Error()
+				t.mu.Unlock()
+			} else {
+				t.mu.Lock()
+				r := t.bad[host]
+				r.tries++
+				r.at = time.Now()
+				r.why = err.Error()
+				if t.lastErr == nil {
+					t.lastErr = map[string]string{}
+				}
+				t.lastErr[host] = err.Error()
+				t.bad[host] = r
+				t.mu.Unlock()
+				if t.onFail != nil {
+					t.onFail(host, err)
+				}
 			}
 		}
 	}
 	return t.h2.RoundTrip(req)
+}
+
+// h3NoError is HTTP/3's H3_NO_ERROR, the code a connection is closed with when
+// nothing went wrong. It is also what our own transport sends when it is closed
+// with a query still on it, which is why it cannot be read as a refusal.
+const h3NoError = quic.ApplicationErrorCode(http3.ErrCodeNoError)
+
+// isLocalClose reports whether err is this side closing the connection cleanly.
+// quic-go says so with an application error that is not remote; a resolver that
+// refused QUIC, a lost packet and a handshake that timed out all look different,
+// and those are the ones worth remembering.
+func isLocalClose(err error) bool {
+	var appErr *quic.ApplicationError
+	return errors.As(err, &appErr) && !appErr.Remote && appErr.ErrorCode == h3NoError
 }
 
 // leftAlone reports whether the resolver is on TCP for now: it refused QUIC
@@ -382,6 +454,25 @@ func hostOf(base string) string {
 	u := strings.TrimPrefix(strings.TrimPrefix(base, "https://"), "http://")
 	host, _, _ := strings.Cut(u, "/")
 	return host
+}
+
+// quicClosed is what our own close of the connection last said for the resolver
+// behind base, "" when the last failure was the resolver's or there was none. It
+// is what tells dns-path "we closed it" from "the resolver refused it".
+func (t *h3ThenH2) quicClosed(base string) string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.closed[hostOf(base)]
+}
+
+// HTTP3Closed is the same for the client: what this side last closed the QUIC
+// connection with, when that, rather than a refusal, is why a query went over
+// TCP.
+func (d *DoH) HTTP3Closed(base string) string {
+	if tr, ok := d.Client.Transport.(*h3ThenH2); ok {
+		return tr.quicClosed(base)
+	}
+	return ""
 }
 
 // HTTP3Error is what QUIC last said to the resolver behind base, "" when it has
@@ -454,6 +545,10 @@ func (d *DoH) QUICBind() string {
 // and a socket, per run.
 func (d *DoH) dropQUICSocket() {
 	d.h3mu.Lock()
+	if d.h3tr != nil {
+		_ = d.h3tr.Close()
+		d.h3tr = nil
+	}
 	if d.h3conn != nil {
 		_ = d.h3conn.Close()
 		d.h3conn = nil
@@ -475,6 +570,10 @@ func (d *DoH) closeHTTP3() {
 	tr, ok := d.Client.Transport.(*h3ThenH2)
 	_ = d.h3.Close()
 	d.h3mu.Lock()
+	if d.h3tr != nil {
+		_ = d.h3tr.Close()
+		d.h3tr = nil
+	}
 	if d.h3conn != nil {
 		_ = d.h3conn.Close()
 		d.h3conn = nil

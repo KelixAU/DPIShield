@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
 	"io"
 	"net"
@@ -67,13 +68,21 @@ type DoH struct {
 	resets int                   // counts Reset: a connection begun before one is not used after it
 
 	// HTTP/3, when the settings ask for it: the transport, the one UDP socket
-	// under it, and the lock that makes them (see doh3.go).
+	// under it, the quic.Transport that handles that socket, and the lock that
+	// makes them (see doh3.go). quic-go allows a single PacketConn to be handled
+	// by a single Transport, so the transport is kept with the socket instead of
+	// being made per connection.
 	h3      *http3.Transport
 	h3mu    sync.Mutex
 	h3conn  net.PacketConn
+	h3tr    *quic.Transport
 	h3iface string
 	h3idx   int
-	h3alt   *http3.Transport // QUIC by the default route, made when the bound one fails
+
+	h3alt     *http3.Transport // QUIC by the default route, made when the bound one fails
+	h3altmu   sync.Mutex
+	h3altConn net.PacketConn
+	h3altTr   *quic.Transport
 
 	// OnAnswer, when set, is told the protocol a resolver answered over, each
 	// time it changes for that resolver. The journal says which transport the
@@ -294,6 +303,22 @@ func (d *DoH) Reset() {
 // closeConns is Reset without the connections still being made: one lookup
 // that gave up says nothing about those.
 func (d *DoH) closeConns() {
+	d.closeHTTPConns()
+	d.closeHTTP3()
+}
+
+// closeHTTPConns closes the TCP connections and nothing else. A lookup that
+// failed on every server is the reason Reset exists: HTTP/2 counts a connection
+// as in use until the query that just timed out has let go of it, so it has to
+// be closed for the next lookup to open another.
+//
+// The QUIC side is deliberately left alone. Its connections are not shared the
+// way an HTTP/2 connection is, and closing the transport here closed the
+// connection under every other query still on it: each of those then failed
+// without a reply, which closed it again, and the run of them parked the
+// resolver on TCP for longer each time (two minutes, ten, thirty, two hours)
+// with nothing wrong with the network or the resolver.
+func (d *DoH) closeHTTPConns() {
 	d.mu.Lock()
 	open := make([]*dohConn, 0, len(d.conns))
 	for c := range d.conns {
@@ -304,7 +329,6 @@ func (d *DoH) closeConns() {
 		_ = c.Close()
 	}
 	d.Client.CloseIdleConnections()
-	d.closeHTTP3()
 }
 
 // HostForURL brackets an IPv6 literal for use as the host of a URL.
@@ -398,7 +422,7 @@ func (d *DoH) each(ctx context.Context, wait time.Duration, fn func(ctx context.
 	// other lookups may be using them. And not when a server replied, with
 	// whatever it was: its connection is alive.
 	if ctx.Err() == nil && silent {
-		d.closeConns()
+		d.closeHTTPConns()
 	}
 	return errors.Join(errs...)
 }

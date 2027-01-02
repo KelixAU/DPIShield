@@ -58,6 +58,10 @@ func runDNSPath(args []string) {
 	if p.QUICError != "" {
 		fmt.Printf(i18n.T("QUIC hatası:    %s\n", "QUIC error: %s\n"), p.QUICError)
 	}
+	if p.QUICClosed != "" {
+		fmt.Printf(i18n.T("QUIC notu:      bağlantı burada kapatıldı, çözümleyici reddetmedi: %s\n",
+			"QUIC note:      this side closed the connection; the resolver did not refuse it: %s\n"), p.QUICClosed)
+	}
 	how := p.Proto
 	switch {
 	case strings.HasPrefix(p.Proto, "HTTP/3"):

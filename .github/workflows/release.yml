@@ -1,0 +1,101 @@
+# A release, built and signed on GitHub's macOS runner.
+#
+# The archives have to be made on macOS (swiftc for the menu bar app, codesign
+# and hdiutil for the image), and they have to be signed with the release key
+# installed copies trust (internal/update/key.go). Both are here: the runner is
+# macOS, and the key is the AUTODPI_SIGN_KEY secret, one line, the same one that
+# lives at ~/.autodpi-signing/release.key on the machine releases used to be
+# made on.
+#
+# scripts/release.sh does the work and is the gate: it refuses a version that
+# does not match internal/version and Info.plist, a tree with changes in it, a
+# test suite that failed or skipped, a helper binary that is not the pinned
+# build, a published vulnerability, or a key that is not the one the app trusts.
+# Nothing here loosens any of that.
+#
+# Started by hand: Actions -> Release -> Run workflow, with the version to
+# build. The tag v<version> and the release are made at the end, from the commit
+# the run built.
+
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build, without the leading v (must match internal/version/version.go)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-14
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: The release key
+        env:
+          KEY: ${{ secrets.AUTODPI_SIGN_KEY }}
+        run: |
+          # Without the key the archives would be published and no installed
+          # copy would accept them: release.sh says so and carries on, so this
+          # is where it stops instead.
+          if [ -z "$KEY" ]; then
+            echo "AUTODPI_SIGN_KEY is not set on this repository: a release made now would be ignored by every installed copy" >&2
+            exit 1
+          fi
+          umask 077
+          mkdir -p "$RUNNER_TEMP/signing"
+          printf '%s\n' "$KEY" | tr -d '\r' > "$RUNNER_TEMP/signing/release.key"
+
+      - name: Build, test and sign
+        env:
+          AUTODPI_SIGN_KEY: ${{ runner.temp }}/signing/release.key
+          VERSION: ${{ inputs.version }}
+        run: |
+          [ -f "docs/release-notes-$VERSION.md" ] || { echo "no docs/release-notes-$VERSION.md: a release needs its notes" >&2; exit 1; }
+          scripts/release.sh "$VERSION"
+          # What the release is made of, kept for the report at the end.
+          echo "commit $(git rev-parse HEAD)" > "$RUNNER_TEMP/built-from.txt"
+          (cd dist/release && shasum -a 256 -c SHA256SUMS) >> "$RUNNER_TEMP/built-from.txt"
+          cat "$RUNNER_TEMP/built-from.txt"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          # The tag is the commit this run built, nothing else.
+          test -f "dist/release/SHA256SUMS.sig" || { echo "no signature: nothing is published" >&2; exit 1; }
+          gh release create "v$VERSION" \
+            --target "$(git rev-parse HEAD)" \
+            --title "DPIShield $VERSION" \
+            --notes-file "docs/release-notes-$VERSION.md" \
+            "dist/release/DPIShield-$VERSION.dmg" \
+            "dist/release/dpishield-macos-arm64-$VERSION.zip" \
+            "dist/release/SHA256SUMS" \
+            "dist/release/SHA256SUMS.sig"
+          gh release view "v$VERSION" --json url,assets --jq '"released \(.url)", (.assets[] | "  \(.name) \(.size) bytes")'
+
+      - name: Keep the artifacts for inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ inputs.version }}
+          path: dist/release/
+          if-no-files-found: warn
+          retention-days: 7

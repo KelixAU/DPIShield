@@ -3,6 +3,7 @@ package netx
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -10,6 +11,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/quic-go/quic-go"
 )
 
 // rtFunc lets a test stand in for a transport.
@@ -116,9 +119,10 @@ func TestEnableHTTP3PutsQUICInFront(t *testing.T) {
 // http3Stub answers or fails without a socket, so the choice between the two
 // transports can be tested without QUIC's handshake in the way.
 type http3Stub struct {
-	resp  *http.Response
-	err   error
-	calls int
+	resp   *http.Response
+	err    error
+	calls  int
+	closed int
 }
 
 func (s *http3Stub) RoundTrip(*http.Request) (*http.Response, error) {
@@ -126,7 +130,91 @@ func (s *http3Stub) RoundTrip(*http.Request) (*http.Response, error) {
 	return s.resp, s.err
 }
 
-func (s *http3Stub) Close() error { return nil }
+func (s *http3Stub) Close() error { s.closed++; return nil }
+
+// This side closing the connection is not the resolver refusing QUIC. Counting
+// it as one parked a healthy resolver on TCP for two hours, and every query that
+// was on the closed connection reported the same thing, so the wait only grew.
+func TestALocalCloseIsNotARefusal(t *testing.T) {
+	local := &quic.ApplicationError{ErrorCode: h3NoError}
+	quicStub := &http3Stub{err: fmt.Errorf("http3: parsing frame failed: %w", local)}
+	var h2Tries int
+	d := &DoH{
+		Client: &http.Client{Transport: &h3ThenH2{
+			h3: quicStub,
+			h2: rtFunc(func(*http.Request) (*http.Response, error) {
+				h2Tries++
+				return &http.Response{StatusCode: 200, Body: http.NoBody}, nil
+			}),
+			bad: map[string]refusal{},
+		}},
+		Bases: []string{"https://dns.example"},
+	}
+	req, _ := http.NewRequest("GET", "https://dns.example/dns-query?dns=x", nil)
+	if _, err := d.Client.Do(req); err != nil {
+		t.Fatalf("the query did not fall back to TCP: %v", err)
+	}
+	if h2Tries != 1 {
+		t.Fatalf("%d queries over TCP, want 1", h2Tries)
+	}
+	if !d.HTTP3Enabled() {
+		t.Fatal("the QUIC path is not reported as in place")
+	}
+	if ok, _ := d.HTTP3("dns.example"); !ok {
+		t.Fatal("the resolver was parked on TCP for a close this side made: HTTP/3 stays off for two minutes, then ten, then longer")
+	}
+	if got := d.HTTP3Closed("dns.example"); got == "" {
+		t.Fatal("dns-path cannot say that the connection was closed here rather than refused")
+	}
+	if got := d.HTTP3Error("dns.example"); got != "" {
+		t.Fatalf("a close this side made was recorded as a QUIC error: %q", got)
+	}
+}
+
+// A connection the other end closed is a refusal, and is still remembered: that
+// is the network or the resolver answering, and the wait before QUIC is tried
+// again is what keeps a network that blocks UDP from paying a handshake per
+// lookup.
+func TestACloseFromTheOtherEndIsStillARefusal(t *testing.T) {
+	remote := &quic.ApplicationError{ErrorCode: h3NoError, Remote: true}
+	tr := &h3ThenH2{
+		h3: &http3Stub{err: remote},
+		h2: rtFunc(func(*http.Request) (*http.Response, error) {
+			return &http.Response{StatusCode: 200, Body: http.NoBody}, nil
+		}),
+		bad: map[string]refusal{},
+	}
+	req, _ := http.NewRequest("GET", "https://dns.example/dns-query?dns=x", nil)
+	if _, err := tr.RoundTrip(req); err != nil {
+		t.Fatalf("the query did not fall back to TCP: %v", err)
+	}
+	if !tr.http3Failed("dns.example") {
+		t.Fatal("a close from the other end was not remembered: QUIC would be tried on every lookup")
+	}
+}
+
+// One lookup failing on every server closes the TCP connections, which is what
+// Reset is for, and must not close the QUIC transport: that took every query
+// still on it down with it, and their failures parked the resolver on TCP.
+func TestAFailedLookupDoesNotCloseTheQUICPath(t *testing.T) {
+	quicStub := &http3Stub{err: errors.New("timeout: no recent network activity")}
+	d := &DoH{
+		Client: &http.Client{Transport: &h3ThenH2{
+			h3: quicStub,
+			h2: rtFunc(func(*http.Request) (*http.Response, error) {
+				return nil, errors.New("dial tcp: connection refused")
+			}),
+			bad: map[string]refusal{},
+		}},
+		Bases: []string{"https://dns.example"},
+	}
+	if _, err := d.LookupIPv4(context.Background(), "example.com"); err == nil {
+		t.Fatal("a lookup that failed on every server returned no error")
+	}
+	if quicStub.closed != 0 {
+		t.Fatal("the QUIC transport was closed because a lookup failed: every query still on it dies, and their failures park the resolver on TCP")
+	}
+}
 
 // A resolver given by name is looked up through the client's own Resolve, which
 // asks a resolver that is not the one being asked. With the capture up, the

@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.3.3
+
+- HTTP/3 to the resolver no longer falls back to TCP for good after one bad
+  lookup. A lookup that failed on every server closed the QUIC connection under
+  the queries still on it; each of those then failed without an answer, which
+  closed it again, and the resolver was parked on TCP for two minutes, then ten,
+  then thirty, then two hours, with nothing wrong with the network or the
+  resolver. A failed lookup now closes the TCP connections only.
+- A connection this side closed is no longer counted as the resolver refusing
+  QUIC, so `dpishield dns-path` no longer reports a refusal that never happened:
+  it says the connection was closed here.
+- The resolver's QUIC connections go over one transport per socket, as quic-go
+  requires, instead of a single-use transport per connection on a shared socket,
+  which set a read deadline on the socket the next connection was reading from.
+  The fallback route's socket is kept and reused rather than made, and left
+  open, for every attempt.
+- The QUIC connection keeps itself alive, so a quiet spell no longer costs a
+  handshake, and one that is idle is let go of after a minute.
+
 ## 1.3.2
 
 - The menu bar shield sits on the middle line of the menu bar. The drawings

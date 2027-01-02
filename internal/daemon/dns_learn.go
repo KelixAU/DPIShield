@@ -231,21 +231,22 @@ const (
 // asks upstream through the same client the capture's DNS uses, so this is also
 // what the Mac's ordinary lookups go through.
 type DNSPath struct {
-	Forwarder int      `json:"forwarder,omitempty"`  // port of the local forwarder; 0 when it is not running
-	Proto     string   `json:"proto,omitempty"`      // the protocol the last answer came over: HTTP/3.0, HTTP/2.0
-	QUIC      bool     `json:"quic"`                 // QUIC is what the next lookup will try
-	Switch    bool     `json:"switch"`               // the settings ask for HTTP/3
-	HTTP3On   bool     `json:"http3_on"`             // the QUIC path was put in front at all
-	QUICError string   `json:"quic_error,omitempty"` // what QUIC last said, when it failed
-	QUICBind  string   `json:"quic_bind,omitempty"`  // the interface the QUIC socket left by
-	Name      string   `json:"name,omitempty"`       // the name the test lookup asked for
-	RCode     string   `json:"rcode,omitempty"`      // and what the resolver answered with
-	ECHProto  string   `json:"ech_proto,omitempty"`  // the protocol the ECH lookups' resolver last answered over
-	ECHHosts  []string `json:"ech_hosts,omitempty"`  // the resolvers those lookups ask, hosts only
-	Resolvers []string `json:"resolvers"`            // hosts only: the account part of an address stays out
-	Answer    string   `json:"answer,omitempty"`     // the address the test lookup got
-	TookMS    int64    `json:"took_ms"`
-	Error     string   `json:"error,omitempty"`
+	Forwarder  int      `json:"forwarder,omitempty"`   // port of the local forwarder; 0 when it is not running
+	Proto      string   `json:"proto,omitempty"`       // the protocol the last answer came over: HTTP/3.0, HTTP/2.0
+	QUIC       bool     `json:"quic"`                  // QUIC is what the next lookup will try
+	Switch     bool     `json:"switch"`                // the settings ask for HTTP/3
+	HTTP3On    bool     `json:"http3_on"`              // the QUIC path was put in front at all
+	QUICError  string   `json:"quic_error,omitempty"`  // what QUIC last said, when it failed
+	QUICClosed string   `json:"quic_closed,omitempty"` // what this side last closed the connection with, when that, not a refusal, is why the lookup went over TCP
+	QUICBind   string   `json:"quic_bind,omitempty"`   // the interface the QUIC socket left by
+	Name       string   `json:"name,omitempty"`        // the name the test lookup asked for
+	RCode      string   `json:"rcode,omitempty"`       // and what the resolver answered with
+	ECHProto   string   `json:"ech_proto,omitempty"`   // the protocol the ECH lookups' resolver last answered over
+	ECHHosts   []string `json:"ech_hosts,omitempty"`   // the resolvers those lookups ask, hosts only
+	Resolvers  []string `json:"resolvers"`             // hosts only: the account part of an address stays out
+	Answer     string   `json:"answer,omitempty"`      // the address the test lookup got
+	TookMS     int64    `json:"took_ms"`
+	Error      string   `json:"error,omitempty"`
 }
 
 // dnsPath answers with a real lookup, made the way the capture's lookups are:
@@ -279,6 +280,7 @@ func (d *Daemon) dnsPath(ctx context.Context) DNSPath {
 			out.QUIC = ok
 		}
 		out.QUICError = brief(d.doh.HTTP3Error(d.doh.Bases[0]), 200)
+		out.QUICClosed = brief(d.doh.HTTP3Closed(d.doh.Bases[0]), 200)
 	}
 	// A name nobody has asked for. The forwarder keeps a cache, and an answer
 	// from it never goes upstream: it would say nothing about the transport and
